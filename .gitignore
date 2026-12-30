@@ -1,0 +1,10 @@
+*.asi
+*.lib
+*.log
+*.dmp
+*.zip
+*.pdb
+*.settings.ini
+*.state.ini
+.zig-cache/
+.venv/
