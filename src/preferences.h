@@ -1,5 +1,5 @@
 // Persistent overrides are separate from the user's base configuration.
-enum { TAB_COUNT=10 };
+enum { TAB_COUNT=11 };
 static int page,previewMode=2,minScale=100,normalScale=100;
 static bool menuHeld(void){return menuKey==MENU_CHORD?(key('M')&&key(17)&&key(16)):key(menuKey);}
 
@@ -61,11 +61,11 @@ static bool bindOK(int n,int code){
     for(int j=0;j<BINDS;j++)if(j!=n&&bindValue(j)==code&&!(shared(j)&&shared(n)))return false;
     return true;
 }
-enum {UI_SIZE,ALPHA,XPOS,BASE,FADE,PREVIEW,WALKDEF,GASDEF,WHEEL,STEP,LINK,ASSIST,MIDDLE,STEERDEF,CURVE,TAP,RISE,FALL,INCR,G_AUTO,G_LEVEL,G_STEP,G_SMOOTH,G_WHEEL,G_MANUAL,G_VISUAL,RETIRED1,P_AUTO,P_AIM,P_FLOOR,P_SPIN,P_PLACE,P_KEYS,P_INV,P_VISUAL,C_ENABLE,C_SPEED,C_STEP,C_RIDE,C_SPRINT,C_JUMP,C_BRAKE_MODE,SWIM_MODE,IDLE_MODE,IDLE_STAND,IDLE_WALL,IDLE_CAR,IDLE_LEDGE,IDLE_RAIL,IDLE_ORDER,IDLE_PROPS,GLOBAL_Z,DEFAULT_ON,RETIRED2,GAS_LO,GAS_HI,STOP_LO,STOP_HI,NAV_WHEEL,SIGNALS,BOOT,PRESS_STEP,HUD_STYLE,MIN_SIZE,WALK_ON,DRIVE_ON,STEER_ON,GYM_ON,SPORT_ON,PRESS_ON,PRESS_HOLD,OPTCOUNT};
+enum {UI_SIZE,ALPHA,XPOS,BASE,FADE,PREVIEW,WALKDEF,GASDEF,WHEEL,STEP,LINK,ASSIST,MIDDLE,STEERDEF,CURVE,TAP,RISE,FALL,INCR,G_AUTO,G_LEVEL,G_STEP,G_SMOOTH,G_WHEEL,G_MANUAL,G_VISUAL,RETIRED1,P_AUTO,P_AIM,P_FLOOR,P_SPIN,P_PLACE,P_KEYS,P_INV,P_VISUAL,C_ENABLE,C_SPEED,C_STEP,C_RIDE,C_SPRINT,C_JUMP,C_BRAKE_MODE,SWIM_MODE,IDLE_MODE,IDLE_STAND,IDLE_WALL,IDLE_CAR,IDLE_LEDGE,IDLE_RAIL,IDLE_ORDER,IDLE_PROPS,GLOBAL_Z,DEFAULT_ON,RETIRED2,GAS_LO,GAS_HI,STOP_LO,STOP_HI,NAV_WHEEL,SIGNALS,BOOT,PRESS_STEP,HUD_STYLE,MIN_SIZE,WALK_ON,DRIVE_ON,STEER_ON,GYM_ON,SPORT_ON,PRESS_ON,PRESS_HOLD,K_ENABLE,K_GEAR,K_SHIFT,K_BRAKE,K_SOURCE,K_ANALOG,K_SLOW,K_INTERVAL,SPRINT_PACE,OPTCOUNT};
 typedef struct {const char *title;int low,high,step,initial;} Setting;
 static const Setting fields[OPTCOUNT]={
  {"HUD size",50,175,1,100},{"Transparency",0,90,1,30},{"Left edge",0,240,1,31},{"Bottom edge",450,1050,1,755},{"Display time",500,5000,100,2000},{"Preview",1,3,1,2},
- {"Walk reset pace",21,100,1,40},{"Drive reset position",5,100,1,50},{"Wheel step",0,20,1,4},{"Key step",1,20,1,5},{"Linked braking",0,1,1,1},{"Engine start assist",0,1,1,1},{"Reset shortcut",0,1,1,1},
+ {"Walk reset pace",1,WALK_MAX,1,40},{"Drive reset position",5,100,1,50},{"Wheel step",0,20,1,4},{"Key step",1,20,1,5},{"Linked braking",0,1,1,1},{"Engine start assist",0,1,1,1},{"Reset shortcut",0,1,1,1},
  {"Starting strength",25,100,1,60},{"Ramp curve",0,3,1,0},{"Tap window",0,250,5,70},{"Ramp up",10,500,5,100},{"Return to centre",0,500,5,100},{"Key step",1,25,1,5},
  {"Auto detect",0,1,1,1},{"Release speed",10,100,1,GYM_DEFAULT},{"Wheel step",1,20,1,5},{"Smooth curve",0,1,1,1},{"Pressure wheel only",0,1,1,1},{"Manual set",0,1,1,0},{0},
  {"",21,100,1,40},{0},{"Aim sensitivity",1,100,1,100},{"Aim deadzone offset",0,40,1,15},{"Spin sensitivity",5,100,5,50},{"Ball positioning",10,100,5,100},{"Mouse aim",0,1,1,1},{"Invert vertical aim",0,1,1,0},{0},
@@ -74,8 +74,16 @@ static const Setting fields[OPTCOUNT]={
  {"Shared toggle",0,1,1,1},{"Assists at launch",0,2,1,1},{"",0,2,1,1},
  {"Acceleration",5,100,1,5},{"Accel end",5,100,1,100},{"Braking",5,100,1,40},{"Brake end",5,100,1,100},{"Menu scrolling",0,2,1,1},{"Q / E indicators",0,1,1,1},{"Plugin on at launch",0,1,1,1},{"Pressure wheel step",1,25,1,5},
  {"Gentle HUD",0,2,1,0},{"HUD size",50,175,1,100},{"Gentle Walk",0,1,1,1},{"Gentle Drive",0,1,1,1},
- {"Gentle Steering",0,1,1,1},{"Gentle Gym",0,1,1,1},{"Pool & Golf",0,1,1,1},{"Gentle Pressure",0,1,1,1},{"Hold threshold",100,1500,25,250}};
-static bool retired(int n){return n==RETIRED1||n==RETIRED2||n==G_VISUAL||n==P_VISUAL||n==P_AUTO;}
+ {"Gentle Steering",0,1,1,1},{"Gentle Gym",0,1,1,1},{"Pool & Golf",0,1,1,1},{"Gentle Pressure",0,1,1,1},{"Hold threshold",100,1500,25,250},
+ {"Gentle Kayak",0,1,1,1},
+ {"Paddle speed",0,3,1,1},
+ {"Shift / Ctrl",0,1,1,0},
+ {"Space action",0,1,1,1},
+ {"Forward input",0,1,1,0},
+ {"Slow mode",0,1,1,0},
+ {"Slow effort",20,90,5,55},
+ {"Fastest interval",100,500,20,120},{"Sprint pace",1,100,1,100}};
+static bool retired(int n){return (n>=K_BRAKE&&n<=K_SLOW)||n==RETIRED1||n==RETIRED2||n==G_VISUAL||n==P_VISUAL||n==P_AUTO;}
 static int value(int n){
     switch(n){
     case UI_SIZE:return normalScale;
@@ -84,6 +92,7 @@ static int value(int n){
     case BASE:return hudBottom;
     case FADE:return fadeMs;
     case PREVIEW:return previewMode;
+    case SPRINT_PACE:return sprintPct;
     case WALKDEF:return defaults.walk;
     case GASDEF:return defaults.gas;
     case WHEEL:return wheelStep;
@@ -148,6 +157,14 @@ static int value(int n){
     case GYM_ON:return gymAllowed;
     case SPORT_ON:return sportsAllowed;
     case PRESS_ON:return pressureAllowed;
+    case K_ENABLE:return kayakEnabled;
+    case K_GEAR:return kayakGear;
+    case K_SHIFT:return kayakShift;
+    case K_BRAKE:return 0;
+    case K_SOURCE:return 0;
+    case K_ANALOG:return 0;
+    case K_SLOW:return 0;
+    case K_INTERVAL:return kayakInterval;
     case PRESS_HOLD:return holdMs;
     default:return 0;
     }
@@ -190,9 +207,18 @@ static void setValue(int n,int v,bool live){
     case WALK_ON:walkAllowed=v;break;case DRIVE_ON:driveAllowed=v;break;
     case STEER_ON:steerAllowed=v;break;case GYM_ON:gymAllowed=v;if(!v)gymManual=false;break;
     case SPORT_ON:sportsAllowed=v;break;case PRESS_ON:pressureAllowed=v;break;
+    case K_ENABLE:kayakEnabled=v;break;
+    case K_GEAR:kayakGear=v;break;
+    case K_SHIFT:kayakShift=v;break;
+    case K_BRAKE:break;
+    case K_SOURCE:break;
+    case K_ANALOG:break;
+    case K_SLOW:break;
+    case K_INTERVAL:kayakInterval=v;break;
     case PRESS_HOLD:holdMs=v;break;
     case UI_SIZE:normalScale=v;if(hudMode!=1)scale=v;break;case ALPHA:opacity=100-v;break;case XPOS:hudLeft=v;break;
     case BASE:hudBottom=v;break;case FADE:fadeMs=v;break;case PREVIEW:previewMode=v;break;
+    case SPRINT_PACE:sprintPct=v;break;
     case WALKDEF:defaults.walk=walkValue(v);break;
     case GASDEF:defaults.gas=v;break;
     case WHEEL:wheelStep=v;break;case STEP:step=v;break;case LINK:linked=true;break;
@@ -202,14 +228,14 @@ static void setValue(int n,int v,bool live){
     }
     if(n>=GAS_LO&&n<=STOP_HI)linked=true;
     if((n>=GAS_LO&&n<=STOP_HI)||n==GASDEF||n==LINK){syncBrake(&defaults);syncBrake(&settings);}
-    if(live&&(n==STEERDEF||n==LINK)){dirty=true;changed=GetTickCount64();}
+    if(live&&(n==STEERDEF||n==LINK||n==SPRINT_PACE)){dirty=true;changed=GetTickCount64();}
 }
 #include <wchar.h>
 // Use fresh keys so the previous millisecond values are never read as percentages.
 static void optionKey(wchar_t *k,int n){
 
     if(n>=PRESS_STEP){
-        static const wchar_t *const extra[]={L"PressureWheelStep",L"HudStyle",L"MinimalScale",L"WalkOn",L"DriveOn",L"SteerOn",L"GymOn",L"SportsOn",L"PressureOn",L"HoldThreshold"};
+        static const wchar_t *const extra[]={L"PressureWheelStep",L"HudStyle",L"MinimalScale",L"WalkOn",L"DriveOn",L"SteerOn",L"GymOn",L"SportsOn",L"PressureOn",L"HoldThreshold",L"kayakEnabled",L"kayakGear",L"kayakShift",L"kayakBrake",L"kayakSource",L"kayakAnalog",L"kayakSlow",L"kayakIntervalV2",L"SprintPace"};
         _Static_assert(sizeof extra/sizeof *extra==OPTCOUNT-PRESS_STEP,"missing preference");
         wcscpy(k,extra[n-PRESS_STEP]);return;
     }
@@ -256,7 +282,7 @@ static void loadPanel(void){
         optionKey(k,n);
         int x=GetPrivateProfileIntW(L"DisplayAndInput",k,-1,prefs);
         if(n==C_JUMP&&x<0){int old=GetPrivateProfileIntW(L"DisplayAndInput",L"Option40",0,prefs);x=old>0&&old<=3?old:1;}
-        if(n!=STEERDEF&&n!=G_MANUAL&&n!=C_RIDE&&x>=0)setValue(n,x,false);
+        if(n!=SPRINT_PACE&&n!=STEERDEF&&n!=G_MANUAL&&n!=C_RIDE&&x>=0)setValue(n,x,false);
     }
     for(int n=0;n<BINDS;n++){
         swprintf(k,24,L"Key%d",n);
@@ -286,8 +312,8 @@ static void loadPanel(void){
     for(int n=0;n<OPTCOUNT+BINDS;n++)persisted[n]=n<OPTCOUNT?value(n):bindValue(n-OPTCOUNT);
 }
 static void saveExtras(void){
-    int ids[]={P_AIM,C_SPEED};
-    for(int j=0;j<2;j++){
+    int ids[]={P_AIM,C_SPEED,K_GEAR};
+    for(unsigned j=0;j<sizeof ids/sizeof *ids;j++){
         if(persisted[ids[j]]==value(ids[j]))continue;
         wchar_t k[24],v[24];optionKey(k,ids[j]);swprintf(v,24,L"%d",value(ids[j]));
         if(!WritePrivateProfileStringW(L"DisplayAndInput",k,v,prefs))note("GK1000: movement/aim setting write failed");
@@ -305,7 +331,7 @@ static void savePanel(void){
     int selected=terrain;selectTune(LAND);saveTunes();
     wchar_t k[24],buf[24];bool ok=true;
     for(int n=0;n<OPTCOUNT+BINDS;n++){
-        if(retired(n)||n==G_MANUAL||n==C_RIDE)continue;
+        if(retired(n)||n==SPRINT_PACE||n==G_MANUAL||n==C_RIDE)continue;
         bool b=n>=OPTCOUNT;int j=b?n-OPTCOUNT:n;
         int current=b?bindValue(j):value(j);
         if(current==persisted[n])continue;

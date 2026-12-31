@@ -190,7 +190,6 @@ static void idlePlay(Pair p,uint32_t pose,uint64_t now){
     memcpy(&c.args[6],&idleHeading,4);
     if(!idleInvoke(IStart,&c)){note("GK1000: idle request failed");return;}
     missedIdle=0;idleStarted=now;idleCheck=now+200;idleOwn=pose;confirmedIdle=false;
-    char msg[75];snprintf(msg,sizeof msg,"GK1000: idle requested %08x",pose);note(msg);
 }
 static bool idleInterrupt(void);
 static void idleRelease(void){

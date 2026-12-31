@@ -29,7 +29,7 @@ int main(void){
     car=false;run("");run("");run("Z");run("");assert(!masterOn);
     run("\021\020G");run("");assert(disabled&&!request);
     run("\021\020G");run("");run("W");assert(masterOn&&active&&!disabled&&walkLimit==44&&request);
-    axes(0,-1,0,0);EQ(y,-.44f);
+    axes(0,-1,0,0);EQ(y,-walkPressure(44));
     car=true;run("");run("W");axes(0,0,1,0);EQ(gas,.50f);
  }
  setValue(DRIVE_ON,0,true);run("W");axes(0,0,1,0);EQ(gas,1);
@@ -61,7 +61,7 @@ int main(void){
  mx=TAB_X+TAB_STEP*2+32;my=340;run("\001");run("");assert(page==8);
  mx=1140;my=714;run("\001");run("");assert(sigEnabled==0);
  run("\001");run("");assert(sigEnabled==1);
- mx=TAB_X+TAB_STEP*9+32;my=340;run("\001");run("");assert(page==7);
+ mx=TAB_X+TAB_STEP*10+32;my=340;run("\001");run("");assert(page==7);
  mx=1200;my=564;run("\001");run("");assert(capture==POWER_BIND);
  run("x");run("x");run("");assert(!disabled&&powerKey==120&&capture<0);
  run("\021\020M");run("");run("");assert(!opened);

@@ -1,6 +1,6 @@
 # Gentle
 
-**An immersive M/KB mod for GTA VI** · v1.0.1 · by DFND
+**An immersive M/KB mod for GTA VI** · v1.1.0 · by DFND
 
 Walk with the crowd, cruise through traffic or pull up and lean against your car. Gentle brings analogue control to M/KB and fixes some awkward minigame controls along the way.
 
@@ -18,20 +18,22 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 ## Gentle Sail and Gentle Flight
 
+- Hold **Space** with A/D on a powered boat for a hard turn, also while holding Shift.
 - Boats and aircraft switch profiles automatically. Choose **Land**, **Water** or **Air** under **Vehicles** or **Steer** to tune each separately.
 - New installs start at 100% walking and driving pressure. **Middle-click** resets to 40% on foot or 50% in a vehicle. Change these reset values under **Move** and **Vehicles**.
 - Steering remembers its toggle. Select **Move → Assists at launch → Resume previous state** to remember **Z** too.
 
 ## On foot
 
-- **Scroll** to set your walking pace. **Middle-click** restores the default.
+- **Scroll** to set Walk (1–100%). **Shift + scroll** or **Move > Sprint pace** adjusts Sprint. Walk is pink and Sprint is mint green. The white marker separates fast walking (1–75%) from running (76–100%). **Shift + middle-click** restores full sprint. **Middle-click** restores the default.
 - **Hold Ctrl** while standing still to rest. Try a wall, a parked car, a railing or a ledge.
 - **Tap Ctrl** to shuffle poses. Use **WASD** to get going again.
 
 ## Cycling works normally now
 
-- **Hold W** to pedal or paddle. **W + Shift** to sprint. **Scroll** to change your effort.
-- On a bike, **Space** jumps and **Ctrl** brakes. In a kayak, **Space** brakes.
+- **Hold W** to pedal. **W + Shift** to sprint. **Scroll** to change your effort.
+- On a bike, **Space** jumps and **Ctrl** brakes.
+- **Gentle Kayak** · **W** paddles, **S** reverses and **A/D** steers. **Scroll** for Slow, Normal, Fast or Fastest. **Shift + W** temporarily selects Fastest. **Ctrl + A/D** strafes. **Space** slows the kayak while moving forward.
 - Underwater, **hold Shift** to swim forward. **Q** dives and **Space** surfaces.
 
 ## Pool is now playable
@@ -51,7 +53,7 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 Built and tested on **Tequila** for offline single-player on Windows x64. Requires **VISE 1.0.0** and game build **1.0.2.1**. A compatible Darner Native build may also work.
 
-1. Close the game and download **Gentle-1.0.1.zip** from [Releases](https://github.com/dfndmods/gentle/releases).
+1. Close the game and extract **Gentle-1.1.0.zip**.
 2. Copy `Gentle.asi` and `Gentle.ini` into `native/plugins/`.
 3. Launch the game. Assists start enabled.
 

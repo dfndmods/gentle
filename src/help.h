@@ -12,6 +12,7 @@ static const char *panelHelp(void){
         [BOOT]="Start Gentle enabled. The plugin power shortcut always works.",
         [WALK_ON]="Apply walking pressure on foot, including while crouched.",
         [WALKDEF]="Set the pace restored by the reset shortcut.",
+        [SPRINT_PACE]="Hold Sprint and scroll. 1-75% fast walk, 76-100% run. Sprint + reset restores 100%.",
         [SWIM_MODE]="Choose how sprint maps underwater. Q and Space keep their normal roles.",
         [GLOBAL_Z]="Share one assist toggle across activities. Steering stays independent.",
         [DEFAULT_ON]="Resume restores your last toggle choices. Steering always remembers.",
@@ -45,8 +46,12 @@ static const char *panelHelp(void){
         [P_PLACE]="Tap Shift, then use WASD to place the ball. Right-click to aim.",
         [P_KEYS]="Hold right-click to aim in pool. Release to walk. Golf uses normal mouse aim.",
         [P_INV]="Reverse the vertical direction of mouse aim.",
-        [C_ENABLE]="Use forward to pedal or paddle and hold bypass to sprint.",
-        [C_SPEED]="Pedal or paddle strength while holding forward.",
+        [C_ENABLE]="Use forward to pedal and hold bypass to sprint.",
+        [K_ENABLE]="Use W to paddle, S to reverse and A/D to steer.",
+        [K_GEAR]="Scroll to select four paddle speeds. Middle-click resets to Normal.",
+        [K_SHIFT]="Shift + W for Fastest, Ctrl + A/D to strafe. Swap the two if preferred.",
+        [K_INTERVAL]="Fastest tap interval. Fast uses 2.75 times this interval.",
+        [C_SPEED]="Pedal strength while holding forward.",
         [C_STEP]="Adjust cycle speed per wheel notch.",
         [C_RIDE]="Override detection for this ride only. Dismount to clear.",
         [C_SPRINT]="Select the controller button sent when sprinting.",
@@ -70,6 +75,7 @@ static const char *panelHelp(void){
     if(!bindOK(row,k))return "Duplicate or reserved key. Rebind this action or restore its default.";
     if(k>=112&&k<=123)return "Function keys may also trigger runner shortcuts. Check your runner bindings.";
     if(row==UI_MENU)return "Default shortcut is Ctrl+Shift+M. Choose a key that your runner leaves free.";
+    if(row==BYPASS)return "Hold to adjust Sprint on foot or bypass vehicle pressure limits.";
     if(row==POWER_BIND)return "Disable all assists and release temporary inputs. Press again to restore.";
     if(row==SIG_LEFT||row==SIG_RIGHT)return "Assign both indicator keys to replace Q and E. Avoid runner shortcuts.";
     if(row==POOL_BIND)return "Tap for pool. Right-click to aim. Tap Shift, then WASD to place. Tap again to exit.";

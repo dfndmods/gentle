@@ -91,11 +91,6 @@ static void shutdownMouse(void){
     if(mouseHook)UnhookWindowsHookEx(mouseHook);
     mouseHook=moveHook=cursorHook=NULL;gameWindow=NULL;
 }
-static void mouseError(DWORD err){
-    char buf[128];
-    snprintf(buf,sizeof buf,"GK1000: mouse unavailable error=%lu USER=%lu",err,GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS));
-    note(buf);
-}
 static bool startMouse(void){
     if(windowLost)return false;
     HWND front=GetForegroundWindow();
@@ -129,8 +124,7 @@ static bool startMouse(void){
         if(mouseHook)cursorHook=SetWindowsHookExW(WH_CALLWNDPROCRET,windowMessage,NULL,uiThread);
         if(cursorHook&&thread!=uiThread)moveHook=SetWindowsHookExW(WH_GETMESSAGE,panelMove,NULL,uiThread);
         if(!cursorHook||(thread!=uiThread&&!moveHook)){
-            DWORD err=GetLastError();shutdownMouse();
-            if(!retryAt)mouseError(err);
+            shutdownMouse();
             retryAt=now+3000;return false;
         }
         note(retryAt?"GK1000: mouse observer restored":"GK1000: mouse observer ready");

@@ -31,8 +31,7 @@ static void installGymEvents(void){
         vise_status_t rc=h->register_hook(h->ctx,&d,&handles[j]);
         if(rc!=VISE_OK){
             for(int k=j+1;k<3;k++)h->unregister_hook(h->ctx,handles[k]);
-            char msg[96];snprintf(msg,sizeof msg,"Gentle Gym: event %d unavailable status=%d",j+1,rc);
-            note(msg);return;
+            return;
         }
     }
     note("Gentle Gym: exercise events ready");

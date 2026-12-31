@@ -1,3 +1,11 @@
+# Gentle 1.1.0
+
+- **Gentle Sprint** — hold Shift and scroll to set your pace. The white marker on the mint green gauge separates fast walking (1–75%) from running (76–100%). Shift + middle-click restores full sprint. You can also adjust Sprint under Move.
+- **Gentle Walk** — scroll to adjust walking independently from 1–100%. The pink gauge remembers your pace when you release Shift.
+- **Gentle Kayak** — hold W and scroll between Slow, Normal, Fast and Fastest. Slow uses steady partial pressure. Normal uses full forward input. Fast adds a light boost that can be subtle. Shift + W temporarily selects Fastest.
+- **Gentle Sail** — hold Space with A or D for a hard turn, even with Shift held. The shortcut stays out of the way when focusing on an NPC.
+- Removed Gentle’s diagnostic logging.
+
 # Gentle 1.0.1
 
 - **Gentle Sail and Gentle Flight** — switch automatically between land, water and air. Each remembers its own throttle position, acceleration and braking ranges, reset position and steering strength. Use **Vehicles** or **Steer** to edit profiles. Kayaks keep their paddling controls.

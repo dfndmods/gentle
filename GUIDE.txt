@@ -1,4 +1,17 @@
-Gentle 1.0.1 | DFND | Controls and troubleshooting
+Gentle 1.1.0 | DFND | Controls and troubleshooting
+
+Gentle Walk and Sprint
+Walk is pink and Sprint is mint green. Move > Sprint pace edits the current
+speed. The white line marks the boundary between fast walking and running.
+Scroll on foot for Walk 1–100%. Gentle never presses run for ordinary walking.
+1% gives 21% stick pressure by default. 40–100% matches the gauge.
+Hold Shift and scroll for Sprint. 1–75% is fast walking (21–80% stick).
+The white marker separates it from running at 76–100% (81–100% stick).
+Moving from a faster walk to lower stick pressure eases in over 850 ms.
+Shift + middle-click restores full sprint. Release Shift to resume Walk.
+Older Walk values above 100 are capped at 100. Old sprint settings
+are mapped to the running range. SprintMinimum still tunes fast walking.
+The gauges indicate input settings. Actual movement depends on the game.
 
 Settings and power
 Ctrl+Shift+M opens settings by default. A custom setting such as Num 0
@@ -26,6 +39,9 @@ reset position under Drive. Editing these targets leaves current values
 alone. Existing installations can keep their INI files.
 
 Vehicle profiles
+On powered boats, hold Space with A/D for a full steering turn with
+controller Cross (Xbox A). Holding right mouse or Caps Lock keeps Space
+available for interaction. Shift can stay held. S remains brake/reverse.
 Gentle Drive (land), Gentle Sail (boats) and Gentle Flight (aircraft)
 switch automatically. Water and Air start at 100%. Each remembers
 its own wheel position, acceleration and braking ranges, middle-click
@@ -100,12 +116,6 @@ the world, Gentle tries to exit before the next aim or Shift tap.
 This is a safeguard, not a table detector. Until exit, right-click or
 Shift tap elsewhere can still be interpreted as pool controls.
 
-If spin or movement fails, release right-click after the failed shot and
-include the GK1000 pool left entries from native/vise.log. The numbers
-record which inputs Gentle requested and which reached its stick callback.
-Spin adds 1, movement adds 2 and placement adds 4. These numbers do not
-confirm how the game applied the input.
-
 Ctrl+Shift+P is a separate emergency option. It disables sports and
 right-stick assistance including radio scrolling until the game restarts.
 
@@ -143,8 +153,7 @@ DpadRight = E, Right
 
 Quick E taps now defer the runner D-pad input while driving. Hold E
 for the normal action (220 ms default) or use E+Q for character swap.
-Direction changes include a neutral frame. For failures, send the
-GK1000 lines in native/vise.log and note which lights actually blinked.
+Direction changes include a neutral frame. For failures, note which lights blinked.
 
 Tap Q for left or E for right, tap again to cancel. Hold E then press
 Q for the original swap action. While driving, backslash sends RB
@@ -155,7 +164,6 @@ Driver checks reuse the current ride where possible. During normal
 driving an active signal is reasserted with each gameplay update. Tap
 to cancel before leaving the vehicle.
 The game may override lights. Test blinking, swaps and taunts in-game.
-For input issues, share only redacted GK1000 lines and the controls used.
 Optional Gentle.ini settings (0 accepts both OEM 102 and OEM 5 for
 UK/US backslash, or set a decimal Windows virtual-key number).
 
@@ -202,8 +210,7 @@ Some scenarios may share animations or be unavailable for a character.
 Leans use regular in-place scenarios. There are no helper objects.
 The two standing stretches and railing stretch are skipped when the
 player is male or the character check is unavailable.
-Test in free roam. If a pose clips or ends early, please include
-native/vise.log (GK1000 idle entries), the surface, and a side view.
+If a pose clips or ends early, include the surface type and a side view.
 References for the scenario IDs and VISE native calls
 https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp
 https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/anim_player.hpp
@@ -217,8 +224,26 @@ LS click sends full forward movement plus left stick click. If this
 doesn't speed you up, try A for Classic, Forward only, or Off.
 Only active when the underwater query succeeds. No mouse hooks added.
 
-Gentle Cycle | Bicycles and paddling
-The orange gauge appears on recognised bicycles and the Crest Kayak.
+Gentle Kayak | Lime green
+W tries one game-level forward action on Normal and Fast after two
+consistent axis samples. No driver needed.
+NativeForward=0 under [Kayak] disables the extra action.
+Hold W to paddle and A/D to steer. S reverses. Scroll one notch per
+mode. Middle-click returns to Normal. Shift + W temporarily selects
+Fastest. Ctrl + A/D strafes. Swap these modifiers in the Kayak tab.
+Space brakes while moving forward and stops braking near rest.
+
+Slow holds 65% stick. Set SlowPressure under [Kayak] to tune it (51–100).
+Normal and Fast use the measured controller throw (-0.047, -1) when
+paddling straight. Set FullStickTrim=0 under [Kayak] if you notice drift.
+Slow and Normal use no taps. Fast adds a tap every
+330 ms and Fastest every 120 ms by default. Adjust Fastest interval to
+scale both. The controller cross button corresponds to Xbox A.
+Actual speed varies. Crest Kayak detection is automatic. For other
+paddle craft try This ride > Kayak until dismount.
+
+Gentle Cycle | Bicycles
+The orange gauge appears on recognised bicycles.
 W applies forward stick pressure. Scroll to change the saved setting
 from 48 to 100% in 4-point steps. Default 60%. With Reset shortcut on,
 middle click restores 60%. The percentage measures input, so the ride
@@ -226,8 +251,7 @@ speed can vary by model. W + Shift sends full forward plus sprint.
 Releasing Shift returns to the selected level. Steer with A/D.
 On bicycles Space sends jump while held. Ctrl cuts pedal input and
 applies full RT by default. A/D steering stays available. Release Ctrl
-to resume pedalling with W. Space still brakes on kayaks.
-Watercraft may ignore braking or respond differently on water.
+to resume pedalling with W.
 Gentle Steering is available. Gentle Drive settings stay separate.
 
 Settings > Cycle
@@ -235,12 +259,12 @@ Gentle Cycle enables the mapping. Cycle speed and Wheel step are saved.
 This ride overrides detection until dismount or a vehicle change.
 Select Bicycle or Kayak for an unrecognised ride with similar controls.
 Off lets the runner handle this ride. Sprint button normally selects
-controller A on bicycles or X on kayaks. Try the other button if needed.
+controller A on bicycles. Try the other button if needed.
 Jump button selects the controller action for a bicycle hop. Start
 with X. B is the kick action on the tested layout. Brake trigger
 selects RT, LT or both.
 
-S keeps its normal action. Keys > Jump / kayak and Bike brake change
+S keeps its normal action. Keys > Bike jump and Bike brake change
 the Space and Ctrl bindings. Skidding depends on the game.
 
 Gentle Steering
@@ -256,9 +280,7 @@ Performance and support
 Gentle does not capture screen pixels. Movement and menu guards use
 gameplay and interface state. While a pose is active, brief validity
 checks allow Gentle to yield if the game takes control of the character.
-When testing a hitch, include the runner version, activity, keys used
-and relevant GK1000 and perf hitch lines from native/vise.log. Remove
-personal paths before posting.
+For hitches, include the runner version, activity and keys used.
 
 Migration and removal
 Close the game first. When updating Gentle, replace only Gentle.asi.

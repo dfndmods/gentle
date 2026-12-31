@@ -28,6 +28,10 @@ static int holdMs=250,fullTravel=450;
 static bool enabledMeter=true,leftMeter;
 static int leftKey='X',rtKey='Z',resetKey=4,menuKey=MENU_CHORD;
 static _Atomic int bypassKey=16,forwardKey='W',backKey='S',leftMove='A',rightKey='D';
+static int kayakNative=1;
+static int kayakEnabled=1,kayakGear=1,kayakTrim=47,kayakSlowPressure=65,kayakInterval=120;
+static int kayakShift;
+static const char *const gearNames[]={"Slow","Normal","Fast","Fastest"};
 static int cycleSpeed=60,cycleStep=4,cycleEnabled=1,rideOverride,cycleSprint;
 static _Atomic int cycleBrakeKey=17,cycleJumpKey=32;
 static int idleProps=1,sharedZ=1,startOn=1;
@@ -71,7 +75,7 @@ static unsigned context;
 // Keep session preferences separate from the current movement context.
 static bool steeringWanted,walkWanted,driveWanted;
 static vise_str_view_t view(const char *s){return (vise_str_view_t){s,strlen(s)};}
-static void note(const char *s){h->log(h->ctx,VISE_LOG_INFO,view(s));}
+static void note(const char *s){(void)s;}
 static void stop(const char *s){active=false;failed=true;note(s);}
 #include "controls.h"
 enum { RESUME_ASSISTS=2, MODE_WALK=1, MODE_DRIVE=2, MODE_STEER=4 };
@@ -155,10 +159,14 @@ static bool configure(void){
     walkKey=modifier(L"Walking");driveKey=modifier(L"Driving");
     if(!walkKey||!driveKey)return false;
     assist=option(L"Driving",L"EngineStartAssist",1,0,1)!=0;
-    walkFloor=option(L"Walking",L"MinimumPressure",21,21,100);
+    walkFloor=option(L"Walking",L"MinimumPressure",21,1,21);
+    kayakNative=option(L"Kayak",L"NativeForward",1,0,1);
+    kayakTrim=option(L"Kayak",L"FullStickTrim",47,0,100);
+    kayakSlowPressure=option(L"Kayak",L"SlowPressure",65,51,100);
+    fastEntry=option(L"Walking",L"SprintMinimum",21,21,79);
     walkToggle=GetPrivateProfileIntW(L"Walking",L"Toggle",1,ini)==1;
     if(GetPrivateProfileIntW(L"Walking",L"Enabled",1,ini))
-        settings.walk=walkValue(pct(L"Walking",L"Pressure",40));
+        settings.walk=option(L"Walking",L"Pressure",40,1,WALK_MAX);
     if(GetPrivateProfileIntW(L"Driving",L"Enabled",1,ini)){
         toggleMode=GetPrivateProfileIntW(L"Driving",L"Toggle",1,ini)==1;
         settings.gas=pct(L"Driving",L"ThrottlePressure",50);
@@ -207,7 +215,6 @@ static bool focused(void){
 static bool resolve(const char *s,uint64_t *id){
     vise_status_t status=h->resolve_native_name(h->ctx,view(s),id);
     if(status!=VISE_OK)*id=0;
-    char msg[180];snprintf(msg,sizeof msg,"GK1000: %s status=%d hash=%llx",s,(int)status,(unsigned long long)*id);note(msg);
     return *id!=0;
 }
 #include "gym_events.h"
@@ -215,8 +222,6 @@ static bool resolve(const char *s,uint64_t *id){
 static bool prepare(void){
     vise_target_image_info_v1 img={.size=sizeof img};
     vise_status_t status=h->target_image(h->ctx,&img);
-    char msg[180];snprintf(msg,sizeof msg,"GK1000: image status=%d build=%.*s",(int)status,
-        img.build.data&&img.build.len<=32?(int)img.build.len:0,img.build.data?img.build.data:"");note(msg);
     if(status!=VISE_OK||img.build.len!=7||!img.build.data||memcmp(img.build.data,"1.0.2.1",7))return false;
     imageBase=img.base_address;
     if(guard&&(!imageBase||imageBase>0x7ffff0000000ULL||(img.image_size!=184995840&&img.image_size!=185020416)||img.coff_timestamp!=0x6AF783D4u)){
@@ -230,17 +235,8 @@ static bool prepare(void){
     bool carOK=resolve("PED::IS_PED_IN_ANY_VEHICLE",&vehicle);
     bool pedOK=resolve("PLAYER::PLAYER_PED_ID",&ped);
     if(!carOK||!pedOK)return false;
-#ifndef TEST
-    uint64_t hookStart=GetTickCount64();
-#endif
     bool ok=startPad(&img);
     if(ok)installGymEvents();
-#ifndef TEST
-    uint64_t elapsed=GetTickCount64()-hookStart;
-    if(elapsed>=20){
-        snprintf(msg,sizeof msg,"GK1000: startup pad hooks %llu ms",(unsigned long long)elapsed);note(msg);
-    }
-#endif
     return ok;
 }
 typedef struct {uint64_t lo,hi;} Pair;
@@ -248,8 +244,7 @@ static bool call(uint64_t id,unsigned n,uint64_t a,uint64_t b,uint64_t c,Pair *o
     vise_native_ctx_v1 ctx={.size=sizeof ctx,.arg_count=n,.args={a,b,c}};
     vise_status_t rc=h->invoke_native(h->ctx,id,&ctx);
     if(rc!=VISE_OK){
-        char buf[140];snprintf(buf,sizeof buf,"GK1000: native %llx status=%d; disabled until restart",(unsigned long long)id,(int)rc);
-        stop(buf);return false;
+        stop("Native unavailable");return false;
     }
     *out=(Pair){ctx.returns[0],ctx.returns[1]};return true;
 }
@@ -287,6 +282,7 @@ static int navMode=1;
 #include "signals.h"
 #include "idle.h"
 
+static bool sailTick;
 static void processInput(uint64_t now){
     // One attempt per paired press. Releasing only fire while aiming
     // must not repeat native detection for every single shot.
@@ -366,7 +362,7 @@ static void processInput(uint64_t now){
     if(!key(1)&&!key(2))requireRelease=false;
     bool gymKey=(wt||zRise)&&(!sharedZ||(key(1)&&key(2)));
     bool gymTry=gymAllowed&&(gymLive||gymManual||gymKey||(gymAuto&&(paired||(exerciseUntil&&(wheelNotches||(key(1)&&key(2)))))));
-    bool probeRide=cycleEnabled&&(cycleLive||rideOverride||key(forwardKey)||key(cycleBrakeKey)||key(cycleJumpKey));
+    bool probeRide=(cycleEnabled||kayakEnabled)&&(cycleLive||rideOverride||key(forwardKey)||key(cycleBrakeKey)||key(cycleJumpKey));
     bool probeSwim=swimMode&&buttonReady&&(key(bypassKey)||atomic_load(&swimCommand));
     if(sharedZ&&!masterOn&&!masterPending&&!wt&&!st&&!steeringWanted&&!offText&&!sigLit)return;
     if(!sigNext&&!atomic_load(&sigGate)&&!sigLit&&!tauntHeld()&&!sigTap&&!sigEdge&&!navArrow&&!navContext&&!masterPending&&!idleOwn&&!idleHeld()&&!probeSwim&&!probeRide&&!poolLive&&!pt&&!gymTry&&!offText&&!(driveWanted&&driveAllowed)&&!(walkWanted&&walkAllowed)&&!(steeringWanted&&steerAllowed)&&!st&&!pending&&!meter&&!rising&&!xRise&&!active&&!wt&&!dtap&&!settings.inverse&&!suspended)return;
@@ -507,8 +503,13 @@ static void processInput(uint64_t now){
         if(!steering)showOff("GENTLE STEERING OFF",now);
     }
     if(car&&steering)steerTick(now);
-    if(car&&cycleInput(p,now,clicked))return;
+    if(car&&cycleInput(p,now,clicked,ui==WORLD))return;
     if(car)sigInput(p,ui,now);
+    if(car&&terrain==WATER&&ui==WORLD&&buttonReady&&key(32)&&!sailFocusHeld()&&!quickVisible&&
+       !opened&&!closeGuard&&!meter&&!poolLive&&!gymLive&&!focusLost&&!key(9)){
+        Pair boat;
+        sailTick=sigChecked||sigDriver(p,&boat);
+    }
     if(!(car?settings.gas:settings.walk))wt=dtap=false;
     bool edge=sharedZ?masterChanged:(car?dtap:wt);
     bool toggle=sharedZ||(car?toggleMode:walkToggle);
@@ -539,7 +540,13 @@ static void processInput(uint64_t now){
     if(on){
         if(toggle&&edge){feedback=car?GAS:WALK;shownAt=now;}
         consumed=true;
-        if(!car&&clicked&&middleReset){
+        if(!car&&i.shift&&(wheelDelta||(clicked&&middleReset))){
+            sprintPct=clicked&&middleReset?100:sprintPct+wheelDelta;
+            if(sprintPct<1)sprintPct=1;
+            if(sprintPct>100)sprintPct=100;
+            if(clicked&&middleReset)flushWheel();
+            feedback=SPRINT;dirty=true;shownAt=changed=now;
+        }else if(!car&&clicked&&middleReset){
             settings.walk=defaults.walk;
             feedback=WALK;dirty=true;shownAt=changed=now;
             flushWheel();
@@ -554,8 +561,8 @@ static void processInput(uint64_t now){
             note("GK1000: driving defaults restored");
         }else if(wheelDelta){
             int *amount=car?&settings.gas:&settings.walk;
-            *amount=adjusted(*amount,wheelDelta);
-            if(car)syncBrake(&settings);else settings.walk=walkValue(settings.walk);
+            *amount=car?adjusted(*amount,wheelDelta):walkValue(*amount+wheelDelta);
+            if(car)syncBrake(&settings);
             feedback=car?GAS:WALK;dirty=true;shownAt=changed=now;
         }
     }
@@ -599,12 +606,11 @@ static void VISE_CALL tick(void *user,double dt){
         atomic_store(&clickEvent,false);atomic_store(&middleEvent,false);
         if(mouseOn){endMouse();mouseOn=false;}
     }
+    sailTick=false;
     idleTicked=cycleTicked=swimTicked=false;processInput(now);
+    atomic_store(&sailUntil,sailTick?now+135:0);
     if(sigLit&&(!sigEnabled||(sharedZ&&!masterOn)))cancelIndicators();
     if(!sigChecked){
-        if((sigEdge||sigTap)&&(sigLit||context==2)&&!sigChord){
-            char msg[128];snprintf(msg,sizeof msg,"GK1000: signal cancelled key=%u quick=%d suspended=%d focus=%d",sigTap?sigTap:sigEdge,quickVisible,suspended,!focusLost);note(msg);
-        }
         sigNext=sigTap=0;atomic_store(&sigGate,0);
     }
     atomic_store(&idleCtrlUntil,idleOwn?now+130:0);
@@ -633,7 +639,7 @@ static void VISE_CALL tick(void *user,double dt){
     if(!steerValid)clearSteer();
     if(!navListening||failed)leftSince=0;
     if(!navListening||failed||(navContext==1&&!quickVisible&&!radioFallback))cancelNav();
-    bool listen=!failed&&(pending||navListening||(consumed&&(wheelStep||meter||opened||gymLive||poolLive)));
+    bool listen=!failed&&(pending||navListening||(consumed&&(wheelStep||kayakLive||meter||opened||gymLive||poolLive)));
 #ifndef TEST
     if(listen&&(!mouseOn||revalidate))mouseOn=startMouse();
 #else
@@ -653,12 +659,11 @@ static void VISE_CALL tick(void *user,double dt){
 #ifndef TEST
 VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host,vise_plugin_info_v1 *info){
     if(!vise_host_compatible(host))return VISE_ERR_ABI_MISMATCH;
-    if(!info||!host->log||!host->target_image||!host->resolve_native_name||!host->invoke_native||
+    if(!info||!host->target_image||!host->resolve_native_name||!host->invoke_native||
         !host->is_menu_open||!host->register_tick||!host->unregister_tick)return VISE_ERR_INVALID_ARG;
     h=host;
     if(!configure()){note("GK1000: disabled, invalid INI");return VISE_ERR_INVALID_ARG;}
-    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.0.1"),view("Gentle")};
-    char buf[120];snprintf(buf,sizeof buf,"GK1000: 1.0.1 native walk=%d gas=%d brake=%d",settings.walk,settings.gas,settings.brake);note(buf);
+    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.1.0"),view("Gentle")};
     vise_status_t status=h->register_tick(h->ctx,tick,NULL,&sub);
     if(status==VISE_OK)setupOverlay();
     return status;

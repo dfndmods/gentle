@@ -5,27 +5,63 @@
 typedef void (VISE_CALL *StickFn)(void*,float,float);
 typedef void (VISE_CALL *TriggerFn)(void*,uint32_t,float,float,float);
 #include "aim.h"
+static unsigned footPace(void);
+// Observe the runner's Shift release. Never press run for normal walking.
+static _Atomic bool fastHeld;
+static _Atomic uint64_t walkReleased,sprintUntil;
+static void clearFast(void){
+    atomic_store(&fastHeld,false);
+    atomic_store(&walkReleased,0);atomic_store(&sprintUntil,0);
+}
 #include "cycle_pad.h"
 static void *stickNext,*triggerNext;
 static vise_handle_t stickHandle,triggerHandle;
 static _Atomic uint64_t request;
 static bool installed;
 static void publish(uint64_t now,unsigned walk,unsigned gas,unsigned brake){
+    static uint64_t entered;
+    static float entryPressure;
+    static unsigned entryGauge;
+    uint64_t old=atomic_load(&request);
+    if(!walk||(uint32_t)(now-(old>>32))>150)entered=0;
     uint64_t amounts=walk|(gas<<8)|(brake<<16);
-    atomic_store(&request,amounts?((now<<24)|amounts):0);
+    // Walking and vehicle triggers are mutually exclusive. Publish both
+    // axes and the held mode together so wheel updates only change magnitude.
+    if(walk){
+        int dx=key(rightKey)-key(leftMove),dy=key(backKey)-key(forwardKey);
+        bool shift=key(bypassKey);
+        amounts=walk|((dx+1)<<8)|((dy+1)<<10)|((unsigned)shift<<12)|((unsigned)sprintPct<<16);
+        // Only bridge a moving walk into a lower-pressure Shift pace.
+        // Keep entry below the running threshold and cancel on a wheel change.
+        if(!shift||(!dx&&!dy)||sprintPct>=RUN_START||sprintPct!=entryGauge)entered=0;
+        if(shift&&(dx||dy)&&sprintPct<RUN_START&&(old&255)&&!(old&4096)&&
+           ((old>>8)&15)!=5&&(uint32_t)(now-(old>>32))<=150){
+            entryGauge=sprintPct;
+            entryPressure=fminf(.80f,walkPressure(old&255));
+            entered=entryPressure>sprintPressure(sprintPct)?now:0;
+        }
+        if(entered&&now-entered<850){
+            float t=fmaxf(0.f,((float)(now-entered)-300.f)/550.f);
+            float eased=t*t*(3.f-2.f*t);
+            float start=entryPressure+(sprintPressure(sprintPct)-entryPressure)*eased;
+            amounts|=(uint64_t)(start*255.f+.5f)<<24;
+        }else entered=0;
+    }
+    if(!walk)clearFast();
+    atomic_store(&request,amounts?((now<<32)|amounts):0);
+}
+static unsigned footPace(void){
+    uint64_t q=atomic_load(&request);
+    if(!(q&255)||(uint32_t)(GetTickCount64()-(q>>32))>150||
+       atomic_load(&windowLost)||atomic_load(&blockPanelTriggers)||!focused())return 0;
+    return (unsigned)q;
 }
 static unsigned level(unsigned n){
     uint64_t q=atomic_load(&request);
+    if(q&255)return 0;
     unsigned amount=(q>>(n*8))&255;
-    if(!amount||amount==100||((GetTickCount64()-(q>>24))&0xffffffffffULL)>150)return 0;
+    if(!amount||amount==100||(uint32_t)(GetTickCount64()-(q>>32))>150)return 0;
     return amount;
-}
-// One bit per path per cue, reported only on exit. No logging in pad callbacks.
-enum { CUE_SPIN=1, CUE_MOVE=2, CUE_PLACE=4 };
-static _Atomic unsigned cueDelivered;
-static void sawCueInput(unsigned bit){
-    if(!(atomic_load_explicit(&cueDelivered,memory_order_relaxed)&bit))
-        atomic_fetch_or_explicit(&cueDelivered,bit,memory_order_relaxed);
 }
 // Only a fresh cue-view command qualifies. Golf clears poolStick and
 // placement has its own sentinel. Never consume OS keyboard events.
@@ -49,7 +85,6 @@ static void VISE_CALL leftInput(void *pad,float x,float y){
                 ((StickFn)stickNext)(pad,x,y);return;
             }
             if(!placeKeys && key(spinKey))dy=0; // F pressed between script ticks
-            if(dx||dy)sawCueInput(placeKeys?CUE_PLACE:CUE_MOVE);
             float speed=((cmd>>16)&255)*.01f;
             if((cmd&(1u<<24))&&dy&&!dx)speed=1;
             if(dx&&dy)speed*=.70710678f;
@@ -64,7 +99,6 @@ static void VISE_CALL leftInput(void *pad,float x,float y){
                 else{y*=main;x=speed*cross*((cmd&512)?1:-1);}
             }
         }else{
-            sawCueInput(CUE_SPIN);
             x=(int16_t)(cmd&65535)/10000.f;y=(int16_t)((cmd>>16)&65535)/10000.f;
         }
         ((StickFn)stickNext)(pad,x,y);return;
@@ -75,18 +109,49 @@ static void VISE_CALL leftInput(void *pad,float x,float y){
     }
     unsigned ride=rideCommand();
     if(ride){
-        if(key(forwardKey)||key(bypassKey)||brakeDown(ride))
+        if(ride&WATER_RIDE){
+            bool paddleHeld=pedalDown(ride);
+            if(key(16)||key(17)||key(32)||key(forwardKey)||key(backKey))
+                y=paddleHeld?((ride&255)==100?-1.f:-(float)(ride&255)*.01f):0.f;
+            // Centre after the steering filter to avoid normalising Y below full deflection.
+            x=steeringAxis(x);
+            if(paddleHeld&&!key(leftMove)&&!key(rightKey))
+                x=(ride&K_FULL)?-kayakTrim*.001f:0.f;
+            ((StickFn)stickNext)(pad,x,y);return;
+        }else if(key(forwardKey)||key(bypassKey)||brakeDown(ride))
             y=pedalDown(ride)?(key(bypassKey)?-1.f:-(float)(ride&255)*.01f):0.f;
         ((StickFn)stickNext)(pad,steeringAxis(x),y);return;
     }
-    unsigned pct=level(0);
-    if(pct&&focused()&&x>=-1&&x<=1&&y>=-1&&y<=1&&(x||y)&&!key(bypassKey)){
-        int dx=key(rightKey)-key(leftMove),dy=key(backKey)-key(forwardKey);
-        // Restrict scaling to components matching held keyboard directions.
-        // The runtime converts stick Y to game coordinates (forward is negative).
-        if((!x||dx*x>0)&&(!y||dy*y>0)){
-            float r=sqrtf(x*x+y*y),limit=pct*.01f;
-            if(r>limit){float m=limit/r;x*=m;y*=m;}
+    if(sailTurn()){
+        int turn=key(rightKey)-key(leftMove);
+        if(turn)x=(float)turn;
+        if(key(16))y=0.f;
+        ((StickFn)stickNext)(pad,x,y);return;
+    }
+    unsigned frame=footPace(),pace=frame&255;
+    if(pace){
+        int dx=(int)((frame>>8)&3)-1,dy=(int)((frame>>10)&3)-1;
+        bool sprint=(frame&4096)!=0;
+        float limit=sprint?sprintPressure((frame>>16)&255):walkPressure(pace);
+        if(sprint){
+            if(frame>>24)limit=fmaxf(limit,(frame>>24)/255.f);
+            atomic_store(&sprintUntil,GetTickCount64()+100);
+        }
+        if(!sprint&&limit>.80f){
+            uint64_t now=GetTickCount64(),released=atomic_load(&walkReleased);
+            uint64_t until=atomic_load(&sprintUntil);
+            if(now<until||(atomic_load(&fastHeld)&&until&&now<until+450))limit=.80f;
+            else if(released){
+                float t=fminf(1.f,fmaxf(0.f,((float)(now-released)-220.f)/120.f));
+                limit=.80f+(limit-.80f)*t;
+            }
+        }
+        // Use the keyboard vector for every pace, even when the runner
+        // interleaves idle stick noise with the keyboard's full-scale packet.
+        // Preserve an independently opposing physical input.
+        if((dx||dy)&&!atomic_load(&poolStick)&&dx*x+dy*y>=-.05f){
+            float gain=dx&&dy?limit*.70710678f:limit;
+            x=dx*gain;y=dy*gain;
         }
     }
     if(atomic_load(&flightPitch)&&focused()){
@@ -101,7 +166,8 @@ static void VISE_CALL leftInput(void *pad,float x,float y){
             y=copysignf(fminf(fabsf(y),initial+(1-initial)*t),y);
         }
     }
-    ((StickFn)stickNext)(pad,steeringAxis(x),y);
+    x=steeringAxis(x);
+    ((StickFn)stickNext)(pad,x,y);
 }
 static void VISE_CALL triggerInput(void *pad,uint32_t which,float pull,float rest,float end){
     if(atomic_load(&disabled)){((TriggerFn)triggerNext)(pad,which,pull,rest,end);return;}
@@ -112,7 +178,11 @@ static void VISE_CALL triggerInput(void *pad,uint32_t which,float pull,float res
         if(atomic_load(&blockPanelTriggers))pull=0;
         else if(pull>0 && editingTip(atomic_load(&poolStick)) && key(which?forwardKey:backKey) && !(which&&key(1)))pull=0;
         else if(ride){
-            if(brakeDown(ride)){
+            if(ride&WATER_RIDE){
+                if(key(32))pull=!which&&(ride&K_STOP)?1.f:0.f;
+                else if(key(backKey))pull=which?0.f:1.f;
+                else if(key(forwardKey))pull=0.f;
+            }else if(brakeDown(ride)){
                 if(which)pull=(ride&BRAKE_RT)?1.f:0.f;
                 else if(ride&BRAKE_LT)pull=1.f;
             }
@@ -164,6 +234,5 @@ static bool startPad(const vise_target_image_info_v1 *img){
         rightInstalled=h->register_hook(h->ctx,&d,&rightHandle)==VISE_OK;
         note(rightInstalled?"GK1000: analogue look installed":"GK1000: right stick unavailable, native aiming retained");
     }
-    char buf[112];snprintf(buf,sizeof buf,"GK1000: VISE stick=%d triggers=%d (0 = OK)",a,b);note(buf);
     return installed=a==VISE_OK&&b==VISE_OK;
 }

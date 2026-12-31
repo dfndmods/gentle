@@ -1,13 +1,13 @@
-enum {TAB_X=638,TAB_Y=326,TAB_STEP=65,TAB_WIDTH=60,TAB_HEIGHT=34};
+enum {TAB_X=638,TAB_Y=326,TAB_STEP=59,TAB_WIDTH=55,TAB_HEIGHT=34};
 static int playTerrain;
 static int row,drag=-1,capture=-1;
 static bool prevKeys[256],menuDown,conflict,discardClick;
 static uint64_t confirmUntil,repeatAt,tabConfirm;
 static float mx=954,my=392;
-static const int tabOrder[TAB_COUNT]={0,1,8,2,3,4,5,6,9,7};
+static const int tabOrder[TAB_COUNT]={0,1,8,2,3,4,5,10,6,9,7};
 static const int tabFields[TAB_COUNT][9]={
  {UI_SIZE,ALPHA,XPOS,BASE,FADE,PREVIEW,BOOT,HUD_STYLE},
- {WALKDEF,SWIM_MODE,GLOBAL_Z,DEFAULT_ON,WHEEL,STEP,MIDDLE,WALK_ON},
+ {WALKDEF,SPRINT_PACE,SWIM_MODE,GLOBAL_Z,DEFAULT_ON,WHEEL,STEP,MIDDLE,WALK_ON},
  {STEERDEF,CURVE,TAP,RISE,FALL,INCR,STEER_ON},
  {G_AUTO,G_LEVEL,G_STEP,G_SMOOTH,G_MANUAL,GYM_ON},
  {SPORT_ON,P_AIM,P_FLOOR,P_SPIN,P_PLACE,P_KEYS,P_INV},
@@ -15,10 +15,11 @@ static const int tabFields[TAB_COUNT][9]={
  {IDLE_MODE,IDLE_STAND,IDLE_WALL,IDLE_CAR,IDLE_LEDGE,IDLE_RAIL,IDLE_ORDER,IDLE_PROPS},
  {0},
  {GAS_LO,STOP_LO,GASDEF,ASSIST,WHEEL,STEP,DRIVE_ON,NAV_WHEEL,SIGNALS},
- {PRESS_ON,PRESS_HOLD,PRESS_STEP,G_WHEEL,STEP,MIDDLE}
+ {PRESS_ON,PRESS_HOLD,PRESS_STEP,G_WHEEL,STEP,MIDDLE},
+ {K_ENABLE,K_GEAR,K_SHIFT,K_INTERVAL,C_RIDE}
 };
 static int pageRows(int tab){
-    static const int counts[TAB_COUNT]={8,8,7,6,7,7,8,BINDS,9,6};return counts[tab];
+    static const int counts[TAB_COUNT]={8,9,7,6,7,7,8,BINDS,9,6,5};return counts[tab];
 }
 static int pageField(int tab,int j){return !tab&&!j&&hudMode==1?MIN_SIZE:tabFields[tab][j];}
 static int countRows(void){return pageRows(page);}
@@ -116,6 +117,7 @@ static void centred(const char *t,int x,int y,int size,int w,int shade){
     drawLine(t,1,x+(w-inkWidth(t))*.5f,y-scale*.06f,shade);
 }
 static void accent(int x,int y,int w,int ht,int c){
+    if(c==8){bar(x,y,w,ht,189,246,75);return;}
     if(c==7){bar(x,y,w,ht,130,170,255);return;}
     if(c==6){bar(x,y,w,ht,255,126,58);return;}
     if(c==5){bar(x,y,w,ht,86,241,176);return;}
@@ -154,7 +156,15 @@ static void paint(uint64_t now){
     if(kind==2)snprintf(b,sizeof b,"GAS %d%%   BRAKE %d%%",gasAt(settings.gas),settings.brake);
     else snprintf(b,sizeof b,"%s   %d%%",kind==1?"GENTLE WALK":"GENTLE STEERING",pct);
     if(hudMode==2&&page!=0)fonts=false;
-    if(fonts&&page==9)gauge("RT    50%    WHEEL",50,5,opacity*.01f,now);
+    if(fonts&&page==1&&row==1){
+        snprintf(b,sizeof b,"GENTLE SPRINT   %d%%",sprintPct);
+        gauge(b,sprintPct,1,opacity*.01f,now);
+    }
+    else if(fonts&&page==9)gauge("RT    50%    WHEEL",50,5,opacity*.01f,now);
+    else if(fonts&&page==10){
+        snprintf(b,sizeof b,"GENTLE KAYAK   %s",gearNames[kayakGear]);
+        gauge(b,(kayakGear+1)*100/4,9,opacity*.01f,now);
+    }
     else if(fonts&&page==5){
         snprintf(b,sizeof b,"GENTLE CYCLE   %d%%",cycleSpeed);
         gauge(b,cycleSpeed,8,opacity*.01f,now);
@@ -188,11 +198,11 @@ static void paint(uint64_t now){
     snprintf(b,sizeof b,"%s   /   ENABLED",power);
     accent(963,282,5,5,5);menuText(b,978,279,81,152,199);
     face=condensed;
-    menuText("v1.0.1",1146,276,106,78,186);
+    menuText("v1.1.0",1146,276,106,78,186);
     if(hit(1244,260,38,38))bar(1244,260,38,38,41,50,63);
     centred("X",1244,280,109,38,235);
-    const char *tabs[]={"DISPLAY","MOVE","STEER","GYM","POOL & GOLF","CYCLE","IDLE","KEYS","VEHICLES","PRESSURE"};
-    const int colors[]={1,0,2,4,5,6,7,1,1,4};
+    const char *tabs[]={"DISPLAY","MOVE","STEER","GYM","POOL & GOLF","CYCLE","IDLE","KEYS","VEHICLES","PRESSURE","KAYAK"};
+    const int colors[]={1,0,2,4,5,6,7,1,1,4,8};
     int tabSize=usingOverlay?87:108;
     scale=tabSize;
     if(!usingOverlay)for(int j=0;j<TAB_COUNT;j++){
@@ -223,7 +233,7 @@ static void paint(uint64_t now){
     }
     face=body;
     if(page==7){
-        const char *names[BINDS]={"Settings",sharedZ?"Assists":"Walk",sharedZ?"Drive (split)":"Drive","RT pressure","LT pressure","Bypass","Reset","Pressure -","Pressure +","Steering","Steer -","Steer +","Forward","Reverse","Left","Right","Pool","Spin","Jump / kayak","Bike brake","Plugin power","Indicate left","Indicate right"};
+        const char *names[BINDS]={"Settings",sharedZ?"Assists":"Walk",sharedZ?"Drive (split)":"Drive","RT pressure","LT pressure","Sprint / bypass","Reset","Pressure -","Pressure +","Steering","Steer -","Steer +","Forward","Reverse","Left","Right","Pool","Spin","Bike jump","Bike brake","Plugin power","Indicate left","Indicate right"};
         for(int j=0;j<BINDS;j++){
             int x=keyX(j),y=keyY(j);
             bool selected=row==j;
@@ -251,7 +261,7 @@ static void paint(uint64_t now){
             if(lo==hi)snprintf(b,sizeof b,"%d%% fixed",lo);
             else snprintf(b,sizeof b,"%d - %d%%",lo,hi);
             menuText(b,1170,y+11,96,109,250);
-        }else if(n==SIGNALS||n==NAV_WHEEL||n==PREVIEW||n==CURVE||n==HUD_STYLE||n==C_RIDE||n==C_SPRINT||n==C_JUMP||(n>=IDLE_MODE&&n<GAS_LO)||n==SWIM_MODE||n==C_BRAKE_MODE||f->high==1){
+        }else if(n==K_GEAR||n==SIGNALS||n==NAV_WHEEL||n==PREVIEW||n==CURVE||n==HUD_STYLE||n==C_RIDE||n==C_SPRINT||n==C_JUMP||(n>=IDLE_MODE&&n<GAS_LO)||n==SWIM_MODE||n==C_BRAKE_MODE||f->high==1){
             const char *curves[]={"Linear","Smooth","Ease in","Ease out"};
             const char *modes[]={"","Walk","Drive","Steering"};
             const char *automatic[]={"Standard","Minimal","Hidden"};
@@ -264,9 +274,10 @@ static void paint(uint64_t now){
             const char *variety[]={"Off","Classic first","Varied"};
             const char *nav[]={"Off","Radio","Radio + shops"};
             const char *launch[]={"Off","On","Resume previous state"};
-            const char *choice=n==DEFAULT_ON?launch[v]:n==NAV_WHEEL?nav[v]:n==IDLE_ORDER?(v?"Shuffle":"In order"):
+            const char *choice=n==K_GEAR?gearNames[v]:n==K_SHIFT?(v?"Strafe / Fastest":"Fastest / Strafe"):
+               n==DEFAULT_ON?launch[v]:n==NAV_WHEEL?nav[v]:n==IDLE_ORDER?(v?"Shuffle":"In order"):
                (n>=IDLE_STAND&&n<=IDLE_LEDGE)?variety[v]:n==IDLE_MODE?idleChoices[v]:n==SWIM_MODE?swims[v]:n==C_BRAKE_MODE?brakes[v]:n==C_JUMP?hops[v]:n==C_RIDE?rides[v]:n==C_SPRINT?sprints[v]:n==HUD_STYLE?automatic[v]:n==CURVE?curves[v]:n==PREVIEW?modes[v]:v?"On":"Off";
-            if(f->high==1&&f->low==0){
+            if(f->high==1&&f->low==0&&!(n>=K_SHIFT&&n<=K_ANALOG)){
                 if(v)accent(1208,y+11,34,12,colors[page]);
                 else bar(1208,y+11,34,12,63,72,85);
                 bar(v?1230:1210,y+12,10,10,v?18:220,v?24:225,v?31:234);
@@ -277,9 +288,10 @@ static void paint(uint64_t now){
         }else{
             int fill=(v-f->low)*214/(f->high-f->low);if(fill<0)fill=0;if(fill>214)fill=214;
             bar(943,y+15,214,3,56,66,82);
-            if(fill)accent(943,y+15,fill,3,colors[page]);
+            if(fill)accent(943,y+15,fill,3,n==SPRINT_PACE?5:colors[page]);
+            if(n==SPRINT_PACE)bar(1103,y+10,2,13,255,255,255);
             bar(940+fill,y+10,6,13,245,250,255);
-            snprintf(b,sizeof b,"%d%s",v,n==PRESS_HOLD||n==FADE||n==TAP||n==RISE||n==FALL?" ms":n==XPOS||n==BASE?"":"%");
+            snprintf(b,sizeof b,"%d%s",v,n==K_INTERVAL||n==PRESS_HOLD||n==FADE||n==TAP||n==RISE||n==FALL?" ms":n==XPOS||n==BASE?"":"%");
             menuText(b,1170,y+11,88,76,246);
         }
     }
@@ -413,7 +425,7 @@ static bool settingsInput(uint64_t now){
             if(click&&hit(640,391+rowPitch()*row,30,rowPitch()-5)&&(changedRows(page)&(1u<<row)))resetOne(row);
             int n=fieldAt(row);
             const Setting *f=&fields[n];
-            bool cycle=n==SIGNALS||n==NAV_WHEEL||n==PREVIEW||n==CURVE||n==HUD_STYLE||n==C_RIDE||n==C_SPRINT||n==C_JUMP||(n>=IDLE_MODE&&n<GAS_LO)||n==SWIM_MODE||n==C_BRAKE_MODE||f->high==1;
+            bool cycle=n==K_GEAR||n==SIGNALS||n==NAV_WHEEL||n==PREVIEW||n==CURVE||n==HUD_STYLE||n==C_RIDE||n==C_SPRINT||n==C_JUMP||(n>=IDLE_MODE&&n<GAS_LO)||n==SWIM_MODE||n==C_BRAKE_MODE||f->high==1;
             int delta=0;
             if(click&&hit(933,391+rowPitch()*row,350,rowPitch()-5)){
                 if(rangeSetting(n)){

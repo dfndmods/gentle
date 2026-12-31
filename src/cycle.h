@@ -1,11 +1,11 @@
-static bool cycleRideValid;
+static bool cycleRideValid,kayakLive;
 // The model list is shared by the native runners. Cache by full vehicle
 // handle and keep the optional override local to the current ride.
-static uint64_t modelId,bicycleId,handId,cycleShown;
-static Pair lastRide,brakedRide,profileRide;
+static uint64_t modelId,bicycleId,cycleShown;
+static Pair lastRide,profileRide;
 static int rideTerrain;
 static int detectedRide,cycleState;
-static bool cycleTicked,cycleReady,cycleLive,brakeApplied;
+static bool cycleTicked,cycleReady,cycleLive;
 static bool sameRide(Pair a,Pair b){return a.lo==b.lo&&a.hi==b.hi;}
 static bool cycleRead(uint64_t id,Pair ref,unsigned argc,uint64_t extra,Pair *out){
     if(!id)return false;
@@ -13,15 +13,9 @@ static bool cycleRead(uint64_t id,Pair ref,unsigned argc,uint64_t extra,Pair *ou
     if(h->invoke_native(h->ctx,id,&c)!=VISE_OK)return false;
     *out=(Pair){c.returns[0],c.returns[1]};return true;
 }
-static void releaseBrake(void){
-    if(!brakeApplied)return;
-    Pair out;
-    if(!cycleRead(handId,brakedRide,3,0,&out))note("GK1000: handbrake release unavailable");
-    brakeApplied=false;
-}
 static void cycleStop(void){
     atomic_store(&cycleCommand,0);
-    releaseBrake();cycleLive=false;cycleState=0;
+    kayakLive=false;cycleLive=false;cycleState=0;
 }
 static void cycleDismount(void){
     profileRide=(Pair){0};cycleStop();lastRide=(Pair){0};detectedRide=rideOverride=0;
@@ -44,7 +38,6 @@ static int identifyRide(Pair ride){
         for(unsigned j=0;j<sizeof shortBikes/sizeof *shortBikes;j++)if(model==shortBikes[j])kind=1;
     }
     if(!kind&&model&&cycleRead(bicycleId,(Pair){model,0},1,0,&result)&&result.lo==1)kind=1;
-    char msg[120];snprintf(msg,sizeof msg,"GK1000: ride model=%016llx kind=%d",(unsigned long long)model,kind);note(msg);
     return kind;
 }
 // Some 1.0.2.1 maps expose model queries only. Check once per new ride.
@@ -84,13 +77,14 @@ static void chooseVehicle(Pair player,bool riding){
         leaveVehicle();bypassed=false;
     }
 }
-static bool cycleInput(Pair player,uint64_t now,bool reset){
-    if(!cycleEnabled||!buttonReady||airborne)return false;
+#include "kayak.h"
+static bool cycleInput(Pair player,uint64_t now,bool reset,bool world){
+    if(!buttonReady||airborne)return false;
     if(!cycleReady){
         cycleReady=true;
         resolve("ENTITY::GET_ENTITY_MODEL",&modelId);
         resolve("VEHICLE::IS_THIS_MODEL_A_BICYCLE",&bicycleId);
-        resolve("VEHICLE::SET_VEHICLE_HANDBRAKE",&handId);
+
     }
     Pair ride=profileRide;
     if(!(ride.lo||ride.hi)){
@@ -106,27 +100,29 @@ static bool cycleInput(Pair player,uint64_t now,bool reset){
         cycleStop();lastRide=ride;detectedRide=identifyRide(ride);
     }
     int kind=rideOverride?rideOverride:detectedRide;
-    if(!kind||kind==3)return false;
-    int button=cycleSprint?cycleSprint+5:kind==2?7:6;
+    if(!kind)return false;
+    if(kind==3){cycleStop();active=false;context=2;return true;}
+    if(kind==2){
+        if(kayakEnabled)return paddle(ride,now,reset,world);
+        cycleStop();active=false;context=2;return true;
+    }
+    if(!cycleEnabled){cycleStop();active=false;context=2;return true;}
+    if(kayakLive)cycleStop();
+    int button=cycleSprint?cycleSprint+5:6;
     const unsigned hopButtons[]={5,7,3,2};
-    unsigned cmd=((button-6)<<8)|((kind==2)?WATER_RIDE:0)|(hopButtons[jumpButton]<<13);
+    unsigned cmd=((button-6)<<8)|(hopButtons[jumpButton]<<13);
     bool brake=brakeDown(cmd);
     int state=brake?2:pedalDown(cmd)&&key(bypassKey)?1:0;
 
     if(!cycleLive||state!=cycleState)cycleShown=now;
-    if(!cycleLive)note(kind==2?"GK1000: Gentle Cycle kayak":"GK1000: Gentle Cycle bicycle");
+    if(!cycleLive)note("Gentle Cycle: bicycle");
     cycleLive=cycleTicked=consumed=true;cycleState=state;
     context=2;active=false;feedback=NONE;bypassed=false;ramp.running=false;
     if(wheelNotches||(reset&&middleReset)){
         cycleSpeed=reset&&middleReset?60:(int)fminf(100,fmaxf(fields[C_SPEED].low,cycleSpeed+wheelNotches*cycleStep));
         cycleShown=now;extraSave=now+650;
     }
-    // Keep the native handbrake only for watercraft.
-    if(kind==2&&brake&&handId){
-        Pair out;
-        if(cycleRead(handId,ride,3,1,&out)){brakedRide=ride;brakeApplied=true;}
-    }else releaseBrake();
-    unsigned triggers=kind==2?BRAKE_LT:bikeBrakeMode==2?(BRAKE_LT|BRAKE_RT):
+    unsigned triggers=bikeBrakeMode==2?(BRAKE_LT|BRAKE_RT):
                       bikeBrakeMode==1?BRAKE_RT:BRAKE_LT;
     cmd|=triggers;
     atomic_store(&cycleCommand,(now<<16)|cmd|cycleSpeed);

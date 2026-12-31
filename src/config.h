@@ -20,7 +20,7 @@ static void options(void){
     tauntKey=option(L"Indicators",L"TauntVK",0,0,255);
     linked=option(L"Driving",L"LinkedBrake",1,0,1);
     syncBrake(&settings);
-    initialPositions(option(L"Walking",L"InitialPressure",settings.walk,21,100),
+    initialPositions(option(L"Walking",L"InitialPressure",settings.walk,1,WALK_MAX),
                      option(L"Driving",L"InitialPressure",settings.gas,5,100));
     wcscpy(statePath,ini);wcscpy(wcsrchr(statePath,L'\\')+1,L"Gentle.state.ini");
     minusKey=trimKey(L"DecreaseKey",VK_OEM_MINUS);
@@ -47,16 +47,26 @@ static void options(void){
     if(GetFileAttributesW(readPath)==INVALID_FILE_ATTRIBUTES)
         wcscpy(wcsrchr(readPath,L'\\')+1,L"AnalogueKeys.state.ini");
     GetPrivateProfileStringW(L"Last",L"Values",L"",buf,96,readPath);
+    sprintPct=GetPrivateProfileIntW(L"Last",L"Sprint",100,readPath);
+    if(sprintPct<81)sprintPct=81;
+    if(sprintPct>100)sprintPct=100;
     limit=GetPrivateProfileIntW(L"Last",L"Steering",limit,readPath);
     if(limit<25)limit=25;
     if(limit>100)limit=defaultLimit;
     if(limit==100&&!GetPrivateProfileIntW(L"Last",L"SteeringV14",0,readPath))limit=60;
     if(swscanf(buf,L"%d,%d,%d",&w,&g,&b)==3){
-        if(settings.walk&&w>=1&&w<=100)settings.walk=walkValue(w);
+        if(settings.walk&&w>=1&&w<=160){
+            if(w>100)settings.walk=WALK_MAX;
+            else settings.walk=w>=40?w:walkValue(1+((w-walkFloor)*39+(40-walkFloor)/2)/(40-walkFloor));
+        }
         if(settings.gas&&g>=5&&g<=100)settings.gas=g;
         if(settings.brake&&b>=5&&b<=100)settings.brake=b;
         syncBrake(&settings);
     }
+    int savedWalk=GetPrivateProfileIntW(L"Last",L"WalkGauge",0,readPath);
+    if(settings.walk&&savedWalk>=1&&savedWalk<=175)settings.walk=walkValue(savedWalk);
+    int savedSprint=GetPrivateProfileIntW(L"Last",L"SprintGaugeV2",0,readPath);
+    sprintPct=savedSprint>=1&&savedSprint<=100?savedSprint:RUN_START+((sprintPct-81)*24+9)/19;
 }
 #include "vehicles.h"
 static void saveChanges(void){
@@ -71,8 +81,14 @@ static void saveChanges(void){
     dirty=false;
     saveTunes();
     if(!remember)return;
-    wchar_t buf[96];swprintf(buf,96,L"%d,%d,%d",settings.walk,tunes[LAND].gas,mappedPressure(tunes[LAND].gas,tunes[LAND].brakeLo,tunes[LAND].brakeHi));
+    wchar_t buf[96];swprintf(buf,96,L"%d,%d,%d",settings.walk?(int)(walkPressure(settings.walk)*100+.5f):0,tunes[LAND].gas,mappedPressure(tunes[LAND].gas,tunes[LAND].brakeLo,tunes[LAND].brakeHi));
     if(!WritePrivateProfileStringW(L"Last",L"Values",buf,statePath))note("GK1000: could not save adjustments");
+    swprintf(buf,96,L"%d",settings.walk);
+    WritePrivateProfileStringW(L"Last",L"WalkGauge",buf,statePath);
+    swprintf(buf,96,L"%d",sprintPct);
+    WritePrivateProfileStringW(L"Last",L"SprintGaugeV2",buf,statePath);
+    swprintf(buf,96,L"%d",(int)(sprintPressure(sprintPct)*100+.5f));
+    if(!WritePrivateProfileStringW(L"Last",L"Sprint",buf,statePath))note("Gentle: sprint save failed");
     swprintf(buf,96,L"%d",tunes[LAND].steer);
     if(!WritePrivateProfileStringW(L"Last",L"Steering",buf,statePath))note("GK1000: steering save failed");
     else WritePrivateProfileStringW(L"Last",L"SteeringV14",L"1",statePath);

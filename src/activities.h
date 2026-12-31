@@ -28,28 +28,15 @@ static bool poolAttackState(int *enabled){
     }
     return gymProbe(controlsId,2,0,0x07CE1E61,enabled);
 }
-static unsigned cueRequested;
-static void finishCue(void){
-    unsigned delivered=atomic_exchange(&cueDelivered,0);
-    if(cueRequested){
-        char msg[112];
-        snprintf(msg,sizeof msg,"GK1000: pool left request=%u callback=%u (spin 1, move 2, place 4)",
-                 cueRequested,delivered);
-        note(msg);
-    }
-    cueRequested=0;
-}
 static void releasePoolMouse(void){
     atomic_store(&poolCapture,false);
     atomic_store(&poolStick,0);
-    finishCue();
     cancelAim();
     spinWasDown=strokeLocked=false;strokeUntil=0;spinX=spinY=0;
     phase=0;flushWheel();
 }
 static void poolOff(void){
     strokeUntil=0;strokeLocked=false;cancelAim();spinWasDown=false;
-    if(poolLive){finishCue();note("GK1000: pool off");}
     atomic_store(&poolCapture,false);atomic_store(&poolStick,0);
     atomic_store(&poolDX,0);atomic_store(&poolDY,0);
     poolLive=golfLive=false;spinX=spinY=0;
@@ -110,7 +97,7 @@ static bool poolInput(enum Screen ui,uint64_t now,bool toggle,bool reset){
     }
     if(placing){
         int dx=key(rightKey)-key(leftMove),dy=key(backKey)-key(forwardKey);
-        if(dx||dy){cueRequested|=CUE_PLACE;placeUntil=now+30000;}
+        if(dx||dy){placeUntil=now+30000;}
         if(dx&&!dy)phase^=1;
         if(dy&&!dx)phase^=2;
         atomic_store(&poolStick,(now<<32)|0x8000u|(phase<<8)|(unsigned)axisAssist|
@@ -122,7 +109,7 @@ static bool poolInput(enum Screen ui,uint64_t now,bool toggle,bool reset){
     }
     if(!golfLive&&!key(2)){
         // No synthetic stick, spin, shot lock, HUD or wheel adjustment while walking.
-        if(atomic_load(&poolCapture)||atomic_load(&poolStick)||cueRequested){
+        if(atomic_load(&poolCapture)||atomic_load(&poolStick)){
             bool aimed=atomic_load(&poolCapture);
             releasePoolMouse();
             if(aimed)poolIdle=now+180000;
@@ -170,7 +157,6 @@ static bool poolInput(enum Screen ui,uint64_t now,bool toggle,bool reset){
         float sx=mx,sy=my;unitDisk(&sx,&sy);
         if(reset)spinX=spinY=0;
         if(spin){
-            cueRequested|=CUE_SPIN;
             if(!reset){
                 spinX+=dx*poolSpin/6000.f+sx*dt*.0015f;
                 spinY+=dy*poolSpin/6000.f;
@@ -180,7 +166,6 @@ static bool poolInput(enum Screen ui,uint64_t now,bool toggle,bool reset){
             uint32_t pair=(uint16_t)lroundf(sx*10000)|((uint32_t)(uint16_t)lroundf(sy*10000)<<16);
             atomic_store(&poolStick,((uint64_t)(uint32_t)now<<32)|pair);
         }else{
-            if(mx||my)cueRequested|=CUE_MOVE;
             // Preserve full vertical cue strokes. Lateral taps need the same
             // alternating cross-axis input as explicit placement.
             unsigned cross=mx&&!my?(unsigned)axisAssist:0;
