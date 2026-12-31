@@ -1,0 +1,83 @@
+name: Update Gentle 1.0.0 description
+on:
+  push:
+    branches: [notes/v1.0.0]
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Update only the release body and verify the files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: dfndmods/gentle
+        run: |
+          set -eu
+          endpoint=repos/dfndmods/gentle/releases
+          gh api "$endpoint/tags/v1.0.0" > before.json
+          jq -e '.tag_name=="v1.0.0" and (.draft|not) and any(.assets[]; .name=="Gentle-1.0.0.zip")' before.json
+          id=$(jq -r .id before.json)
+          cat > notes.md <<'END_NOTES'
+          **Gentle brings analogue control to M/KB in GTA VI.** Cruise through traffic, match the pace of pedestrians or pull over and lean against your car. This first public release by DFND also makes cycling, swimming and minigames easier to play.
+          
+          ## Install
+          
+          Built and tested on **Tequila Native** for offline single-player on Windows x64. Requires **VISE 1.0.0** and game build **1.0.2.1**.
+          
+          1. Close the game and extract [**Gentle-1.0.0.zip**](https://github.com/dfndmods/gentle/releases/download/v1.0.0/Gentle-1.0.0.zip).
+          2. Copy `Gentle.asi` and `Gentle.ini` from the extracted `plugins` folder into `native/plugins/`.
+          3. Launch the game. Assists start enabled. Press **Ctrl + Shift + M** to open settings.
+          
+          **Updating Gentle?** Replace only `Gentle.asi` to keep your settings. Coming from GentleKeys, PressureKeys or AnalogueKeys? Remove the old plugin and follow the [migration guide](https://github.com/dfndmods/gentle/blob/v1.0.0/GUIDE.txt).
+          
+          ## Tired of driving everywhere at full speed? Dynamic driving is here.
+          
+          - **Scroll down** to cruise or **scroll up** to accelerate. **Middle-click** resets your setting.
+          - Hold **Shift** for full throttle and braking. Release to return to your previous setting. Prefer full brakes all the time? Set both ends of the braking slider to 100%.
+          - Tap **/** for gentle steering. Tap **A** or **D** for small corrections and hold for full lock.
+          - Tap **Q** or **E** to indicate left or right. Tap again to cancel. If you use custom bindings, you can disable indicators under **Drive**.
+          
+          ## Walking and immersion
+          
+          - **Scroll** to set your walking pace. **Middle-click** restores the default.
+          - Hold **Ctrl** while standing still to lean against a car or wall, or sit on a ledge. Tap **Ctrl** to shuffle poses. Move with **WASD** to leave.
+          
+          ## Cycling works normally now
+          
+          - Hold **W** to pedal or paddle. Use **W + Shift** to sprint and **scroll** to adjust effort.
+          - On a bike, **Space** jumps and **Ctrl** brakes. In a kayak, **Space** brakes.
+          - Underwater, hold **Shift** to swim forward, **Q** to dive or **Space** to surface.
+          
+          ## Pool is now playable
+          
+          - Tap **P** at the table. Hold **right-click** to aim with the mouse and release to walk around. Tap **P** again when you leave.
+          - **Scroll** to adjust aim speed. Hold **F** and move the mouse to add spin.
+          - When *Move Cue Ball* appears, tap **Shift** once, then position the ball with **WASD**.
+          
+          ## Gym and trigger pressure
+          
+          - **Gym** · Hold **both mouse buttons** to lift. **Scroll** to set how slowly you lower the weight when you let go.
+          - **Angle grinder** · Hold **Z** and **scroll** to adjust pressure.
+          - **Dual triggers** · Hold **Z** for RT, **X** for LT or both together. **Middle-click** switches which trigger the wheel adjusts.
+          
+          ## Make it yours
+          
+          - **Ctrl + Shift + M** opens key bindings, pressure curves and HUD settings.
+          - Tap **Z** to toggle shared assists. Steering has its own **/** switch.
+          - **Ctrl + Shift + G** turns the entire mod off or back on.
+          
+          [Full controls](https://github.com/dfndmods/gentle/blob/v1.0.0/GUIDE.txt) · [README](https://github.com/dfndmods/gentle#readme) · [Report a bug](https://github.com/dfndmods/gentle/issues)
+          END_NOTES
+          python3 - <<'PY'
+          import json,re
+          old=json.load(open('before.json'))['body'] or ''
+          notes=open('notes.md').read()
+          assert 'First public release by DFND' in old or old.strip()==notes.strip(), 'Unexpected existing notes'
+          assert all(url in notes for url in re.findall(r'https?://[^\s)]+',old)), 'Review existing links'
+          json.dump(dict(body=notes),open('payload.json','w'))
+          PY
+          gh api -X PATCH "$endpoint/$id" --input payload.json --silent
+          gh api "$endpoint/tags/v1.0.0" > live.json
+          jq -e --slurpfile b before.json --slurpfile p payload.json 'def ident: [.id,.name,.tag_name,([.assets[].id]|sort)]; (ident==($b[0]|ident)) and (.body==$p[0].body)' live.json
