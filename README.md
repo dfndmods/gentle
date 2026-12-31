@@ -26,7 +26,7 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 ## On foot
 
 - **Scroll** to set Walk (1-100%). **Middle-click** restores the default.
-- **Shift + scroll** or **Move > Sprint pace** adjusts Sprint. The white marker separates fast walking (1-75%) from running (76-100%). **Shift + middle-click** restores full sprint. 
+- **Shift + scroll** adjusts Sprint pace. The white marker separates fast walking (1-75%) from running (76-100%). **Shift + middle-click** restores full sprint. 
 - **Hold Ctrl** while standing still to rest. Try a wall, a parked car, a railing or a ledge.
 - **Tap Ctrl** to shuffle poses. Use **WASD** to get going again.
 
