@@ -30,7 +30,7 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 - **Hold Ctrl** while standing still to rest. Try a wall, a parked car, a railing or a ledge.
 - **Tap Ctrl** to shuffle poses. Use **WASD** to get going again.
 
-## Cycling works normally now
+## Cycling, Kayaking & Swimming work normally now
 
 - **Hold W** to pedal. **W + Shift** to sprint. **Scroll** to change your effort.
 - On a bike, **Space** jumps and **Ctrl** brakes.
