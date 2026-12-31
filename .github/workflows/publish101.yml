@@ -1,0 +1,40 @@
+name: Publish Gentle 1.0.1
+on:
+  push:
+    branches: [publish/v1.0.1]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify release packages
+        working-directory: dist101
+        run: |
+          set -eu
+          for input in *.b64; do base64 -d "$input" > "${input%.b64}"; done
+          sha256sum -c Gentle-1.0.1-SHA256SUMS.txt
+          unzip -tq Gentle-1.0.1.zip
+          unzip -tq Gentle-1.0.1-Source.zip
+          unzip -q Gentle-1.0.1-Source.zip -d check
+          diff -r ../src check/src
+          cmp ../plugins/Gentle.ini check/plugins/Gentle.ini
+          unzip -p Gentle-1.0.1.zip plugins/Gentle.ini | cmp - ../plugins/Gentle.ini
+      - name: Publish verified assets against the source commit
+        working-directory: dist101
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: dfndmods/gentle
+        run: |
+          set -eu
+          test "$(gh api repos/dfndmods/gentle/commits/main --jq .sha)" = "ab5fc8315df31a4c7520db211b7ba3b06036b1ec"
+          gh release create v1.0.1 --target ab5fc8315df31a4c7520db211b7ba3b06036b1ec --title "Gentle v1.0.1" --notes-file notes.md --latest Gentle-1.0.1.zip Gentle-1.0.1-Source.zip Gentle-1.0.1-SHA256SUMS.txt
+          gh api repos/dfndmods/gentle/releases/latest > published.json
+          jq -e '.tag_name=="v1.0.1" and (.draft|not) and (.assets|length==3) and all(.assets[]; .state=="uploaded")' published.json
+          gh release download v1.0.1 --dir verify
+          cd verify
+          sha256sum -c ../Gentle-1.0.1-SHA256SUMS.txt
