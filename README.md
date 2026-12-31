@@ -1,6 +1,6 @@
 # Gentle
 
-**An immersive M/KB mod for GTA VI** · v1.0.1 · by DFND
+**An immersive M/KB mod for GTA VI** · v1.0.2-rc6 · by DFND
 
 Walk with the crowd, cruise through traffic or pull up and lean against your car. Gentle brings analogue control to M/KB and fixes some awkward minigame controls along the way.
 
@@ -24,14 +24,15 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 ## On foot
 
-- **Scroll** to set your walking pace. **Middle-click** restores the default.
+- **Scroll** to set Walk (1–100%). **Shift + scroll** adjusts Sprint. The white marker separates fast walking (1–75%) from running (76–100%). **Shift + middle-click** restores full sprint. **Middle-click** restores the default.
 - **Hold Ctrl** while standing still to rest. Try a wall, a parked car, a railing or a ledge.
 - **Tap Ctrl** to shuffle poses. Use **WASD** to get going again.
 
 ## Cycling works normally now
 
-- **Hold W** to pedal or paddle. **W + Shift** to sprint. **Scroll** to change your effort.
-- On a bike, **Space** jumps and **Ctrl** brakes. In a kayak, **Space** brakes.
+- **Hold W** to pedal. **W + Shift** to sprint. **Scroll** to change your effort.
+- On a bike, **Space** jumps and **Ctrl** brakes.
+- **Gentle Kayak** · **W** paddles, **S** reverses and **A/D** steers. **Scroll** for Slow, Normal, Fast, Faster or Fastest. **Shift + W** temporarily selects Fastest. **Ctrl + A/D** strafes. **Space** slows the kayak while moving forward.
 - Underwater, **hold Shift** to swim forward. **Q** dives and **Space** surfaces.
 
 ## Pool is now playable
@@ -51,7 +52,7 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 Built and tested on **Tequila** for offline single-player on Windows x64. Requires **VISE 1.0.0** and game build **1.0.2.1**. A compatible Darner Native build may also work.
 
-1. Close the game and download **Gentle-1.0.1.zip** from [Releases](https://github.com/dfndmods/gentle/releases).
+1. Close the game and download **Gentle-1.0.2-rc6.zip** from [Releases](https://github.com/dfndmods/gentle/releases).
 2. Copy `Gentle.asi` and `Gentle.ini` into `native/plugins/`.
 3. Launch the game. Assists start enabled.
 

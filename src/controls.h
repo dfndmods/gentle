@@ -1,8 +1,18 @@
 #pragma once
-enum { NONE, WALK, GAS, BRAKE, RESET };
+enum { NONE, WALK, GAS, BRAKE, RESET, SPRINT };
+static int sprintPct=100;
 static Settings defaults;
-static int walkFloor=21;
-static int walkValue(int value){return value<walkFloor?walkFloor:value;}
+enum { WALK_MAX=100, RUN_START=76 };
+static int walkFloor=21,fastEntry=65; // physical dead zone, not a gauge position
+static float walkPressure(unsigned w){
+    if(w>=40)return w*.01f;
+    return (walkFloor+(w-1)*((40-walkFloor)/39.f))*.01f;
+}
+static float sprintPressure(unsigned s){
+    if(s<RUN_START)return (fastEntry+(s-1)*((80-fastEntry)/74.f))*.01f;
+    return .81f+(s-RUN_START)*(.19f/24.f);
+}
+static int walkValue(int value){return value<1?1:value>WALK_MAX?WALK_MAX:value;}
 static const char *offText;
 static uint64_t offUntil;
 static void showOff(const char *label,uint64_t now){
@@ -73,18 +83,21 @@ static void controls(Input i,bool foot,bool minus,bool plus,uint64_t now){
         int target=pending;pending=0;
         if(target<=0)return;
         int *p=target==WALK?&settings.walk:target==GAS?&settings.gas:&settings.brake;
-        *p=adjusted(*p,delta);if(target==WALK)*p=walkValue(*p);
+        *p=target==WALK?walkValue(*p+delta):adjusted(*p,delta);
         if(target==GAS)syncBrake(&settings);
     }
     shownAt=changed=now;dirty=true;
 }
 static const char *vehicleTitle(void);
 static float caption(char *buf,size_t n,Input i,uint64_t now){
-    if(!feedback||!mode||!hudEnabled||(mode==1&&i.shift))return 0;
+    if(!feedback||!mode||!hudEnabled||(mode==1&&i.shift!=(feedback==SPRINT)))return 0;
     uint64_t elapsed=now-shownAt;
     if(elapsed>=(unsigned)fadeMs)return 0;
     bool gas=i.driveMod!=settings.inverse;
-    if(feedback==RESET)snprintf(buf,n,"DEFAULTS RESTORED");
+    if(feedback==SPRINT){
+        if(showPressure)snprintf(buf,n,"GENTLE SPRINT %d%%",sprintPct);
+        else snprintf(buf,n,"GENTLE SPRINT");
+    }else if(feedback==RESET)snprintf(buf,n,"DEFAULTS RESTORED");
     else if(showPressure&&!(linked&&feedback==GAS))
         snprintf(buf,n,"%s %d%%",feedback==WALK?("GENTLE WALK"):feedback==GAS?"THROTTLE":"BRAKE",
             feedback==WALK?settings.walk:feedback==GAS?gasAt(settings.gas):settings.brake);

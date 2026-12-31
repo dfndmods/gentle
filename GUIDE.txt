@@ -1,4 +1,14 @@
-Gentle 1.0.1 | DFND | Controls and troubleshooting
+Gentle 1.0.2-rc6 | DFND | Controls and troubleshooting
+
+Gentle Walk and Sprint
+Scroll on foot for Walk 1–100%. Gentle never presses run for ordinary walking.
+1% gives 21% stick pressure by default. 40–100% matches the gauge.
+Hold Shift and scroll for Sprint. 1–75% is fast walking (65–80% stick).
+The white marker separates it from running at 76–100% (81–100% stick).
+Shift + middle-click restores full sprint. Release Shift to resume Walk.
+Older Walk values above 100 are capped at 100. Old sprint settings
+are mapped to the running range. FastWalkEntry still tunes fast walking.
+The gauges indicate input settings. Actual movement depends on the game.
 
 Settings and power
 Ctrl+Shift+M opens settings by default. A custom setting such as Num 0
@@ -217,8 +227,20 @@ LS click sends full forward movement plus left stick click. If this
 doesn't speed you up, try A for Classic, Forward only, or Off.
 Only active when the underwater query succeeds. No mouse hooks added.
 
-Gentle Cycle | Bicycles and paddling
-The orange gauge appears on recognised bicycles and the Crest Kayak.
+Gentle Kayak | Lime green
+Hold W to paddle and A/D to steer. S reverses. Scroll one notch per
+mode. Middle-click returns to Normal. Shift + W temporarily selects
+Fastest. Ctrl + A/D strafes. Swap these modifiers in the Kayak tab.
+Space brakes while moving forward and stops braking near rest.
+
+Slow holds the left stick at 50%. Normal holds it at 100%. Fast, Faster
+and Fastest add controller cross (Xbox A) taps every 480, 360 and 240 ms
+by default. Adjust Fastest interval to scale all three timings.
+Actual speed varies. Crest Kayak detection is automatic. For other
+paddle craft try This ride > Kayak until dismount.
+
+Gentle Cycle | Bicycles
+The orange gauge appears on recognised bicycles.
 W applies forward stick pressure. Scroll to change the saved setting
 from 48 to 100% in 4-point steps. Default 60%. With Reset shortcut on,
 middle click restores 60%. The percentage measures input, so the ride
@@ -226,8 +248,7 @@ speed can vary by model. W + Shift sends full forward plus sprint.
 Releasing Shift returns to the selected level. Steer with A/D.
 On bicycles Space sends jump while held. Ctrl cuts pedal input and
 applies full RT by default. A/D steering stays available. Release Ctrl
-to resume pedalling with W. Space still brakes on kayaks.
-Watercraft may ignore braking or respond differently on water.
+to resume pedalling with W.
 Gentle Steering is available. Gentle Drive settings stay separate.
 
 Settings > Cycle
@@ -235,12 +256,12 @@ Gentle Cycle enables the mapping. Cycle speed and Wheel step are saved.
 This ride overrides detection until dismount or a vehicle change.
 Select Bicycle or Kayak for an unrecognised ride with similar controls.
 Off lets the runner handle this ride. Sprint button normally selects
-controller A on bicycles or X on kayaks. Try the other button if needed.
+controller A on bicycles. Try the other button if needed.
 Jump button selects the controller action for a bicycle hop. Start
 with X. B is the kick action on the tested layout. Brake trigger
 selects RT, LT or both.
 
-S keeps its normal action. Keys > Jump / kayak and Bike brake change
+S keeps its normal action. Keys > Bike jump and Bike brake change
 the Space and Ctrl bindings. Skidding depends on the game.
 
 Gentle Steering

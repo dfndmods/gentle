@@ -1,3 +1,8 @@
+# Gentle 1.0.2-rc6 (testing)
+
+- Walk stays in the normal walking range. Shift + scroll adjusts Sprint from fast walking (1–75%) through running (76–100%). Shift + middle-click restores full sprint.
+- Kayak adds five speeds, continuous half-stick slow paddling and three tap rates.
+
 # Gentle 1.0.1
 
 - **Gentle Sail and Gentle Flight** — switch automatically between land, water and air. Each remembers its own throttle position, acceleration and braking ranges, reset position and steering strength. Use **Vehicles** or **Steer** to edit profiles. Kayaks keep their paddling controls.

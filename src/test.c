@@ -42,8 +42,8 @@ static uint64_t model=42;
 static bool underwater,brakeSet;
 static int writes,passenger,lights,driverReads;
 static int runningEngine=1;
-static vise_status_t lookup(void *u,vise_str_view_t n,uint64_t *id){*id=!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_PLANE")?23:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_HELI")?24:!strcmp(n.data,"PED::IS_PED_IN_ANY_BOAT")?22:!strcmp(n.data,"HUD::_UICONTROLLER_GET_MINIGAME_INSTANCE")?21:!strcmp(n.data,"PED::IS_PED_USING_SCENARIO_HASH")?20:!strcmp(n.data,"VEHICLE::GET_DRIVER_OF_VEHICLE")?18:!strcmp(n.data,"VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS")?19:!strcmp(n.data,"PED::IS_PED_SWIMMING_UNDER_WATER")?17:!strcmp(n.data,"VEHICLE::_IS_VEHICLE_HANDBRAKE_ON")?16:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_USING")?12:!strcmp(n.data,"ENTITY::GET_ENTITY_MODEL")?13:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_BICYCLE")?14:!strcmp(n.data,"VEHICLE::SET_VEHICLE_HANDBRAKE")?15:!strcmp(n.data,"PED::IS_PED_CROUCHING")?8:!strcmp(n.data,"PED::GET_PED_STEALTH_MOVEMENT")?9:!strcmp(n.data,"PED::IS_PED_IN_ANY_PLANE")?10:!strcmp(n.data,"PED::IS_PED_IN_ANY_HELI")?11:!strcmp(n.data,"PAD::IS_CONTROL_ENABLED")?6:!strncmp(n.data,"SCRIPT::",8)?7:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_IN")?4:!strcmp(n.data,"VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING")?5:n.data[0]=='H'?1:n.data[1]=='E'?2:3;return ((*id==1&&missingPause)||(*id==2&&missingCar))?VISE_ERR_NOT_FOUND:VISE_OK;}
-static bool simulateMove;static int moves; static bool male; static IVec destination;
+static vise_status_t lookup(void *u,vise_str_view_t n,uint64_t *id){*id=!strcmp(n.data,"ENTITY::GET_ENTITY_SPEED_VECTOR")?25:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_PLANE")?23:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_HELI")?24:!strcmp(n.data,"PED::IS_PED_IN_ANY_BOAT")?22:!strcmp(n.data,"HUD::_UICONTROLLER_GET_MINIGAME_INSTANCE")?21:!strcmp(n.data,"PED::IS_PED_USING_SCENARIO_HASH")?20:!strcmp(n.data,"VEHICLE::GET_DRIVER_OF_VEHICLE")?18:!strcmp(n.data,"VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS")?19:!strcmp(n.data,"PED::IS_PED_SWIMMING_UNDER_WATER")?17:!strcmp(n.data,"VEHICLE::_IS_VEHICLE_HANDBRAKE_ON")?16:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_USING")?12:!strcmp(n.data,"ENTITY::GET_ENTITY_MODEL")?13:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_BICYCLE")?14:!strcmp(n.data,"VEHICLE::SET_VEHICLE_HANDBRAKE")?15:!strcmp(n.data,"PED::IS_PED_CROUCHING")?8:!strcmp(n.data,"PED::GET_PED_STEALTH_MOVEMENT")?9:!strcmp(n.data,"PED::IS_PED_IN_ANY_PLANE")?10:!strcmp(n.data,"PED::IS_PED_IN_ANY_HELI")?11:!strcmp(n.data,"PAD::IS_CONTROL_ENABLED")?6:!strncmp(n.data,"SCRIPT::",8)?7:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_IN")?4:!strcmp(n.data,"VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING")?5:n.data[0]=='H'?1:n.data[1]=='E'?2:3;return ((*id==1&&missingPause)||(*id==2&&missingCar))?VISE_ERR_NOT_FOUND:VISE_OK;}
+static float boatSpeed;static bool simulateMove;static int moves; static bool male; static IVec destination;
 static int scene,exits,startsIdle;
 static unsigned playing;
 static bool useGrinder,minigameInstance;
@@ -83,6 +83,7 @@ static vise_status_t invoke(void *u,uint64_t id,vise_native_ctx_v1 *c){
     }
     return VISE_OK;
  }
+ if(id==25){assert(c->arg_count==3&&c->args[2]==1);memcpy((char*)c->returns+4,&boatSpeed,4);return VISE_OK;}
  if(id==23||id==24){assert(c->arg_count==1);c->returns[0]=c->args[0]==(id==23?888:889);return VISE_OK;}
  if(id==22){c->returns[0]=sea;return VISE_OK;}
  if(id==20){assert(c->arg_count==3);c->returns[0]=useGrinder&&c->args[2]==0x0A7E6674u;return VISE_OK;}
@@ -160,8 +161,8 @@ int main(void){
  support=false;assert(!startPad(&img));support=true;
  reject=true;assert(!startPad(&img));reject=false;
  rejectCar=true;assert(!startPad(&img)&&removed==1);rejectCar=false;
- cycleEnabled=0;car=false;run("");run("W");assert(!installed&&request==0);assert(validSize(true,184995840)&&!validSize(true,185020416)&&validSize(false,185020416));
- cycleEnabled=1;run("Z");assert(installed&&!active&&pending);
+ kayakEnabled=cycleEnabled=0;car=false;run("");run("W");assert(!installed&&request==0);assert(validSize(true,184995840)&&!validSize(true,185020416)&&validSize(false,185020416));
+ kayakEnabled=cycleEnabled=1;run("Z");assert(installed&&!active&&pending);
  ms+=210;run("Z");assert(meter&&!active);axes(0,0,1,.75f);EQ(gas,0);EQ(brake,.75f);
  motion=-225;run("Z");axes(0,0,0,.25f);EQ(gas,.5f);EQ(brake,.25f);
  run("Z");axes(0,0,0,0);EQ(gas,.5f);
@@ -184,14 +185,14 @@ int main(void){
  run("Z");ms+=300;run("Z");assert(meter&&active);motion=-180;run("Z");axes(0,0,0,0);EQ(gas,.4f);
  ms+=151;axes(0,0,0,0);EQ(gas,0);
  run("");assert(active&&!meter&&settings.walk==40&&settings.gas==50);
- run("W");axes(0,-1,1,1);EQ(y,-.4f);EQ(gas,1);EQ(brake,1);
- run("WA");axes(-1,-1,1,1);EQ(x,-.2828427f);EQ(y,x);
- run("DS");axes(.7071f,.7071f,0,0);EQ(x,.2828427f);EQ(y,x);
+ run("W");axes(0,-1,1,1);EQ(y,-walkPressure(40));EQ(gas,1);EQ(brake,1);
+ run("WA");axes(-1,-1,1,1);EQ(x,-(walkPressure(40)*.70710678f));EQ(y,x);
+ run("DS");axes(.7071f,.7071f,0,0);EQ(x,(walkPressure(40)*.70710678f));EQ(y,x);
  run("A");axes(-.1f,0,0,0);EQ(x,-.1f);
  run("W\020");axes(0,-1,0,0);EQ(y,-1);
  run("W");axes(0,1,0,0);EQ(y,1);
  run("W");ms+=151;axes(0,-1,0,0);EQ(y,-1);
- run("W");axes(0,-1,0,0);EQ(y,-.4f);
+ run("W");axes(0,-1,0,0);EQ(y,-walkPressure(40));
  run("ZW");run("W");axes(0,-1,0,0);EQ(y,-1);
  run("W");run("Z");run("W");car=true;run("W");assert(!active&&!request);
  run("Z");run("WA");axes(-1,0,1,0);EQ(gas,.5f);EQ(x,-1);
@@ -218,8 +219,36 @@ int main(void){
  run("Z");run("");assert(!meter&&!request);
  run("X");run("");modal=false;run("");assert(!meter&&!request);run("");
  car=false;run("");assert(active&&walkWanted);
- wheelRaw=-1200;run("W");axes(0,-1,0,0);EQ(y,-.21f);
- run("\275");run("");assert(settings.walk==21);
+ run("W\020");axes(0,-1,0,0);EQ(y,-1);
+ wheelRaw=-120;run("W\020");axes(0,-1,0,0);EQ(y,-sprintPressure(96));
+ assert(settings.walk==40&&feedback==SPRINT);
+ run("W");axes(0,-1,0,0);EQ(y,-walkPressure(40));
+ run("W\020");axes(0,-1,0,0);EQ(y,-sprintPressure(96));
+ run("W\020\004");assert(sprintPct==100&&settings.walk==40);run("");
+ wheelRaw=1800;run("W");assert(settings.walk==100&&!button(6,0));
+ wheelRaw=2400;run("W");assert(settings.walk==100&&!button(6,0));
+ ms+=360; run("WA");axes(-1,-1,0,0);assert(!button(6,0));EQ(y,-1);
+ run("D");axes(1,0,0,0);EQ(x,1);assert(!button(6,0));
+ wheelRaw=-3000;run("W\020");assert(sprintPct==1&&settings.walk==100);
+ for(int j=1;j<=100;j++){
+    sprintPct=j;run("WD\020");assert(button(6,4)==4);
+    axes(.70710678f,-.70710678f,1,1);EQ(x,sprintPressure(j)*.70710678f);EQ(y,-x);
+    if(j<76){axes(0,0,0,0);EQ(y,-sprintPressure(j)*.70710678f);}
+    if(j>1)assert(sprintPressure(j)>sprintPressure(j-1));
+ }
+ sprintPct=75;run("W\020");axes(0,-1,0,0);EQ(y,-.80f);
+ for(int j=0;j<8;j++){run("W");axes(0,-1,0,0);EQ(y,-.8f);}
+ assert(!button(6,0));
+ for(int j=0;j<5;j++){run("W");axes(0,-1,0,0);EQ(y,-.8f);assert(!button(6,0));}
+ run("W");axes(0,-1,0,0);assert(y<-.80f&&y>-.99f);
+ ms+=110;run("W");axes(0,-1,0,0);EQ(y,-1);
+ EQ(walkPressure(1),.21f);EQ(walkPressure(100),1);EQ(walkPressure(40),.40f);
+ EQ(sprintPressure(1),.65f);EQ(sprintPressure(75),.80f);EQ(sprintPressure(76),.81f);EQ(sprintPressure(100),1);
+ sprintPct=100;wheelRaw=-6000;run("W");axes(0,-1,0,0);EQ(y,-.21f);
+ assert(((atomic_load(&paceSample)>>8)&2047)==210);
+ keys['W']=false;keys['A']=true;axes(-1,0,0,0);EQ(x,-.21f);
+ run("WA");axes(-1,-1,0,0);EQ(sqrtf(x*x+y*y),.21f);assert(!button(6,0));
+ run("\275");run("");assert(settings.walk==1);
  run("\004");run("");assert(settings.walk==40);
  wheelRaw=120;run("W");assert(settings.walk==44);
  run("W\004");assert(settings.walk==40&&active&&settings.gas==50);
@@ -353,19 +382,19 @@ int main(void){
  for(int n=0;n<3;n++){
    run("W\011");focus=false;run("");run("Z");assert(!request&&!stickCommand&&active);
    focus=true;run("W");axes(0,0,1,0);EQ(gas,.62f);assert(steering&&active);
-   car=false;run("W");axes(0,-1,1,0);EQ(y,-.5f);EQ(gas,1);assert(!steering&&active);
+   car=false;run("W");axes(0,-1,1,0);EQ(y,-walkPressure(50));EQ(gas,1);assert(!steering&&active);
    run("Z");focus=false;run("");assert(!request&&active&&walkWanted);
-   focus=true;run("W");axes(0,-1,0,0);EQ(y,-.5f);assert(active&&walkWanted);
+   focus=true;run("W");axes(0,-1,0,0);EQ(y,-walkPressure(50));assert(active&&walkWanted);
    car=true;run("W");axes(0,-1,1,0);EQ(y,-1);EQ(gas,.62f);assert(steering&&active);
  }
  run("Z");run("");assert(steering&&!active);
  run("\277");run("");assert(!steering&&!active&&!stickCommand);
  assert(offText&&!strcmp(offText,"GENTLE STEERING OFF"));
- car=false;run("W");axes(0,-1,0,0);EQ(y,-.5f);assert(active&&walkWanted);
+ car=false;run("W");axes(0,-1,0,0);EQ(y,-walkPressure(50));assert(active&&walkWanted);
  car=true;run("");run("Z");run("");assert(active&&feedback==GAS);
  run("Z");run("");assert(offText&&!strcmp(offText,"GENTLE DRIVE OFF"));
  ms+=1200;run("");assert(!offText);
- car=false;run("W");axes(0,-1,0,0);EQ(y,-.5f);
+ car=false;run("W");axes(0,-1,0,0);EQ(y,-walkPressure(50));
  run("Z");run("");assert(!active&&!walkWanted);
  car=false;run("");run("\277");run("");car=true;run("A");
  axes(-1,0,0,0);EQ(x,-1);assert(!steeringWanted&&!steering&&!stickCommand);
@@ -656,10 +685,33 @@ int main(void){
  run("\021");
  setValue(C_BRAKE_MODE,fields[C_BRAKE_MODE].initial,true);assert(bikeBrakeMode==1);
  focus=false;run("");assert(!cycleCommand&&!brakeSet);focus=true;run("");run("W");
- model=0x590417b30b283c70ULL;run("W\020");assert(detectedRide==2&&button(7,0)==16&&!button(6,0));
- run("W");axes(0,0,1,0);EQ(y,-.64f);
- run(" ");assert(!button(7,1)&&!button(5,0)&&brakeSet);menuOpen=true;run("");assert(!brakeSet&&!cycleCommand);menuOpen=false;run("");run("");run("");
- cycleSprint=1;run("W\020");assert(button(6,0)==4&&!button(7,0));cycleSprint=0;
+ model=0x590417b30b283c70ULL;cycleEnabled=0;run("W");assert(kayakLive&&kayakGear==1);
+ axes(0,0,1,0);EQ(y,-1);EQ(gas,0);
+ run("W\020");assert(!button(7,16)&&button(6,0)==4);
+ ms+=90;run("W\020");assert(!button(6,4));
+ ms+=80;run("W\020");assert(button(6,0)==4);
+ run("W");assert(!button(6,0)&&kayakGear==1);
+ run("\021A");assert(button(7,0)==16&&!button(6,4)&&!button(9,4096));
+ wheelRaw=-120;run("W");assert(kayakGear==0);
+ for(int j=0;j<40;j++){run("W");axes(0,0,1,0);EQ(y,-.5f);EQ(gas,0);assert(!button(6,0));}
+ for(int j=2;j<=4;j++){
+    wheelRaw=j==2?240:120;run("W");assert(kayakGear==j&&button(6,0)==4);
+    axes(0,0,1,0);EQ(y,-1);
+    int period=(6-j)*120;
+    ms+=period/2-40;run("W");assert(!button(6,0));
+    ms+=period/2-40;run("W");assert(button(6,0)==4);
+ }
+ run("S");axes(0,0,1,0);EQ(gas,0);EQ(brake,1);assert(!button(6,0));
+ boatSpeed=3;run("W ");axes(0,0,1,0);EQ(brake,1);EQ(gas,0);assert(!button(7,16)&&!brakeSet);
+ boatSpeed=.3f;run(" ");axes(0,0,0,1);EQ(brake,0);
+ boatSpeed=2;run(" ");axes(0,0,0,1);EQ(brake,0);
+ run("\004");assert(kayakGear==1&&cycleSpeed==64);
+ kayakShift=1;run("W\021");assert(button(6,0)==4&&!button(7,0));
+ run("\020D");assert(button(7,0)==16&&!button(6,4));kayakShift=0;
+ kayakEnabled=0;run("W");assert(!cycleCommand&&!kayakLive&&!active);
+ kayakEnabled=1;run("W");assert(kayakLive);
+ menuOpen=true;run("");assert(!cycleCommand);menuOpen=false;run("");run("");run("");
+ cycleEnabled=1;model=999;run("W");
  wheelRaw=-12000;run("W");assert(cycleSpeed==48);axes(0,0,1,0);EQ(y,-.48f);setValue(C_SPEED,20,false);assert(cycleSpeed==48);wheelRaw=12000;run("W");assert(cycleSpeed==100);
  run("\004");assert(cycleSpeed==60);run("");run("W");ms+=200;assert(!rideCommand());axes(0,0,1,0);EQ(y,0);EQ(gas,1);
  model=999;run("W");assert(detectedRide==1);
@@ -694,7 +746,7 @@ int main(void){
  mx=TAB_X+TAB_STEP*3+35;my=340;run("\001");run("");assert(page==2);
  my=455;mx=1110;run("\001");run("");assert(preset==1);
  mx=TAB_X+TAB_STEP*1+35;my=340;run("\001");run("");assert(page==1&&countRows()==8);
- mx=TAB_X+TAB_STEP*7+35;my=340;run("\001");run("");assert(page==6&&countRows()==8);
+ mx=TAB_X+TAB_STEP*8+35;my=340;run("\001");run("");assert(page==6&&countRows()==8);
  mx=1160;my=405;run("\001");run("");assert(idleMode==2);
  mx=655;run("\001");run("");assert(idleMode==1);
  mx=1160;my=454;run("\001");run("");assert(standingMode==0);
@@ -705,7 +757,10 @@ int main(void){
  mx=TAB_X+TAB_STEP*4+35;my=340;run("\001");run("");assert(page==3&&countRows()==6);
  mx=TAB_X+TAB_STEP*6+35;my=340;run("\001");run("");assert(page==5&&countRows()==7);
  cycleSpeed=52;mx=655;my=457;run("\001");run("");assert(cycleSpeed==60);
- mx=TAB_X+TAB_STEP*9+35;my=340;run("\001");run("");assert(page==7);
+ mx=TAB_X+TAB_STEP*7+35;my=340;run("\001");run("");assert(page==10&&countRows()==5);
+ mx=1250;my=457;run("\001");run("");assert(kayakGear==2&&cycleSpeed==60);
+ mx=655;run("\001");run("");assert(kayakGear==1);
+ mx=TAB_X+TAB_STEP*10+35;my=340;run("\001");run("");assert(page==7);
  assign(POOL_BIND,'O');mx=1270;my=408;run("\001");run("");assert(poolKey=='P'&&capture==-1);
  mx=768;my=408;run("\001");run("");assert(capture==UI_MENU);
  run("W");run("");assert(conflict&&capture==UI_MENU);

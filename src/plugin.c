@@ -28,6 +28,9 @@ static int holdMs=250,fullTravel=450;
 static bool enabledMeter=true,leftMeter;
 static int leftKey='X',rtKey='Z',resetKey=4,menuKey=MENU_CHORD;
 static _Atomic int bypassKey=16,forwardKey='W',backKey='S',leftMove='A',rightKey='D';
+static int kayakEnabled=1,kayakGear=1,kayakInterval=240;
+static int kayakShift;
+static const char *const gearNames[]={"Slow","Normal","Fast","Faster","Fastest"};
 static int cycleSpeed=60,cycleStep=4,cycleEnabled=1,rideOverride,cycleSprint;
 static _Atomic int cycleBrakeKey=17,cycleJumpKey=32;
 static int idleProps=1,sharedZ=1,startOn=1;
@@ -155,10 +158,11 @@ static bool configure(void){
     walkKey=modifier(L"Walking");driveKey=modifier(L"Driving");
     if(!walkKey||!driveKey)return false;
     assist=option(L"Driving",L"EngineStartAssist",1,0,1)!=0;
-    walkFloor=option(L"Walking",L"MinimumPressure",21,21,100);
+    walkFloor=option(L"Walking",L"MinimumPressure",21,1,21);
+    fastEntry=option(L"Walking",L"FastWalkEntry",65,21,79);
     walkToggle=GetPrivateProfileIntW(L"Walking",L"Toggle",1,ini)==1;
     if(GetPrivateProfileIntW(L"Walking",L"Enabled",1,ini))
-        settings.walk=walkValue(pct(L"Walking",L"Pressure",40));
+        settings.walk=option(L"Walking",L"Pressure",40,1,WALK_MAX);
     if(GetPrivateProfileIntW(L"Driving",L"Enabled",1,ini)){
         toggleMode=GetPrivateProfileIntW(L"Driving",L"Toggle",1,ini)==1;
         settings.gas=pct(L"Driving",L"ThrottlePressure",50);
@@ -366,7 +370,7 @@ static void processInput(uint64_t now){
     if(!key(1)&&!key(2))requireRelease=false;
     bool gymKey=(wt||zRise)&&(!sharedZ||(key(1)&&key(2)));
     bool gymTry=gymAllowed&&(gymLive||gymManual||gymKey||(gymAuto&&(paired||(exerciseUntil&&(wheelNotches||(key(1)&&key(2)))))));
-    bool probeRide=cycleEnabled&&(cycleLive||rideOverride||key(forwardKey)||key(cycleBrakeKey)||key(cycleJumpKey));
+    bool probeRide=(cycleEnabled||kayakEnabled)&&(cycleLive||rideOverride||key(forwardKey)||key(cycleBrakeKey)||key(cycleJumpKey));
     bool probeSwim=swimMode&&buttonReady&&(key(bypassKey)||atomic_load(&swimCommand));
     if(sharedZ&&!masterOn&&!masterPending&&!wt&&!st&&!steeringWanted&&!offText&&!sigLit)return;
     if(!sigNext&&!atomic_load(&sigGate)&&!sigLit&&!tauntHeld()&&!sigTap&&!sigEdge&&!navArrow&&!navContext&&!masterPending&&!idleOwn&&!idleHeld()&&!probeSwim&&!probeRide&&!poolLive&&!pt&&!gymTry&&!offText&&!(driveWanted&&driveAllowed)&&!(walkWanted&&walkAllowed)&&!(steeringWanted&&steerAllowed)&&!st&&!pending&&!meter&&!rising&&!xRise&&!active&&!wt&&!dtap&&!settings.inverse&&!suspended)return;
@@ -539,7 +543,13 @@ static void processInput(uint64_t now){
     if(on){
         if(toggle&&edge){feedback=car?GAS:WALK;shownAt=now;}
         consumed=true;
-        if(!car&&clicked&&middleReset){
+        if(!car&&i.shift&&(wheelDelta||(clicked&&middleReset))){
+            sprintPct=clicked&&middleReset?100:sprintPct+wheelDelta;
+            if(sprintPct<1)sprintPct=1;
+            if(sprintPct>100)sprintPct=100;
+            if(clicked&&middleReset)flushWheel();
+            feedback=SPRINT;dirty=true;shownAt=changed=now;
+        }else if(!car&&clicked&&middleReset){
             settings.walk=defaults.walk;
             feedback=WALK;dirty=true;shownAt=changed=now;
             flushWheel();
@@ -554,8 +564,8 @@ static void processInput(uint64_t now){
             note("GK1000: driving defaults restored");
         }else if(wheelDelta){
             int *amount=car?&settings.gas:&settings.walk;
-            *amount=adjusted(*amount,wheelDelta);
-            if(car)syncBrake(&settings);else settings.walk=walkValue(settings.walk);
+            *amount=car?adjusted(*amount,wheelDelta):walkValue(*amount+wheelDelta);
+            if(car)syncBrake(&settings);
             feedback=car?GAS:WALK;dirty=true;shownAt=changed=now;
         }
     }
@@ -633,7 +643,7 @@ static void VISE_CALL tick(void *user,double dt){
     if(!steerValid)clearSteer();
     if(!navListening||failed)leftSince=0;
     if(!navListening||failed||(navContext==1&&!quickVisible&&!radioFallback))cancelNav();
-    bool listen=!failed&&(pending||navListening||(consumed&&(wheelStep||meter||opened||gymLive||poolLive)));
+    bool listen=!failed&&(pending||navListening||(consumed&&(wheelStep||kayakLive||meter||opened||gymLive||poolLive)));
 #ifndef TEST
     if(listen&&(!mouseOn||revalidate))mouseOn=startMouse();
 #else
@@ -644,6 +654,7 @@ static void VISE_CALL tick(void *user,double dt){
 
     if(failed)cancelGesture();
 
+    reportPace();
     if(opened||closeGuard)publish(0,0,0,0);
     else if(gymOwned&&installed)publish(now,0,101+gymPressure,101+gymPressure);
     else if(meter&&installed)publish(now,0,pressures[0].live?101+pressures[0].pct:0,pressures[1].live?101+pressures[1].pct:0);
@@ -657,8 +668,8 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host,vise_plugin_info_v1 *info){
         !host->is_menu_open||!host->register_tick||!host->unregister_tick)return VISE_ERR_INVALID_ARG;
     h=host;
     if(!configure()){note("GK1000: disabled, invalid INI");return VISE_ERR_INVALID_ARG;}
-    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.0.1"),view("Gentle")};
-    char buf[120];snprintf(buf,sizeof buf,"GK1000: 1.0.1 native walk=%d gas=%d brake=%d",settings.walk,settings.gas,settings.brake);note(buf);
+    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.0.2-rc6"),view("Gentle")};
+    char buf[120];snprintf(buf,sizeof buf,"GK1000: 1.0.2-rc6 native walk=%d gas=%d brake=%d",settings.walk,settings.gas,settings.brake);note(buf);
     vise_status_t status=h->register_tick(h->ctx,tick,NULL,&sub);
     if(status==VISE_OK)setupOverlay();
     return status;

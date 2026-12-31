@@ -141,7 +141,7 @@ static void fitText(const char *str,float a,float dx,float dy,unsigned rgb,float
 static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
     if(!hudEnabled||a<=0||!ready(now))return;
     if(kind!=4&&kind!=5)gaugeCeiling=hudBottom-hudPitch(kind);
-    static uint64_t began[9],seenAt[9];
+    static uint64_t began[10],seenAt[10];
     if(!seenAt[kind]||now-seenAt[kind]>180)began[kind]=now;
     seenAt[kind]=now;
     float entering=fminf(1,(now-began[kind])/115.f);
@@ -150,9 +150,11 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
     static int lastKind;
     static float shown;
     static uint64_t last;
+    bool sprinting=kind==1&&strstr(text,"SPRINT");
+    float fill=pct;
     float f=(now-last)/80.f;
-    if(lastKind!=kind||f>=1||kind>=4)shown=pct;
-    else shown+=(pct-shown)*f;
+    if(lastKind!=kind||f>=1||kind>=4)shown=fill;
+    else shown+=(fill-shown)*f;
     last=now;lastKind=kind;
     float s=scale*.01f,width=276*s;
     bool detail=kind==2&&showPressure&&feedback!=RESET;
@@ -165,14 +167,16 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
     if(kind==2&&terrain==WATER){red=61;green=146;blue=255;}
     if(kind==2&&terrain==AIR){red=164;green=107;blue=255;}
     if(kind==4){red=255;green=85;blue=163;}
+    if(kind==9){red=189;green=246;blue=75;}
     if(kind==8){red=255;green=126;blue=58;}
     if(kind==7){red=86;green=241;blue=176;}
     if(kind==6){red=192;green=157;blue=255;}
     if(hudMode==1){
-        static const char *const names[]={"","WALK","DRIVE","STEER","LT","RT","GYM","POOL","CYCLE"};
+        static const char *const names[]={"","WALK","DRIVE","STEER","LT","RT","GYM","POOL","CYCLE","KAYAK"};
         char line[64];
-        const char *name=kind==7?(golfLive?"GOLF":placing?"PLACE":strokeLocked?"LOCK":spinWasDown?"SPIN":"POOL"):names[kind];
-        if(kind==2)snprintf(line,sizeof line,"%s %d%%   BRAKE %d%%",terrain==AIR?"FLIGHT":terrain==WATER?"SAIL":"GAS",bypassed?100:gasAt(settings.gas),bypassed?100:settings.brake);
+        const char *name=kind==1&&strstr(text,"SPRINT")?"SPRINT":kind==7?(golfLive?"GOLF":placing?"PLACE":strokeLocked?"LOCK":spinWasDown?"SPIN":"POOL"):names[kind];
+        if(kind==9)snprintf(line,sizeof line,"%s",text);
+        else if(kind==2)snprintf(line,sizeof line,"%s %d%%   BRAKE %d%%",terrain==AIR?"FLIGHT":terrain==WATER?"SAIL":"GAS",bypassed?100:gasAt(settings.gas),bypassed?100:settings.brake);
         else snprintf(line,sizeof line,"%s  %d%%%s",name,kind==6?gymLevel:pct,
              (kind==4||kind==5)&&strstr(text,"WHEEL")?"   WHEEL":"");
         oy=hudBottom-29*s;
@@ -180,6 +184,7 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
         fitText(line,a,0,0,250,164*s);
         bar(x,oy+19*s,164*s,3*s,69,76,82);
         if(shown>0)bar(x,oy+19*s,164*s*shown*.01f,3*s,red,green,blue);
+        if(sprinting)bar(x+164*s*.75f,oy+17*s,2*s,7*s,255,255,255);
         return;
     }
     panel(x-13*s,y-13*s,302*s,57*s+extra,s);
@@ -190,6 +195,7 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
         red=192;green=157;blue=255;
     }
     if(shown>.01f)bar(x,y+extra+24*s,width*shown*.01f,8*s,red,green,blue);
+    if(sprinting)bar(x+width*.75f,y+extra+22*s,2*s,12*s,255,255,255);
     const char *hint=kind>=4?NULL:kind==3?(lessKey==188&&moreKey==190?",.":NULL):
         (minusKey==189&&plusKey==187?"-=":minusKey==109&&plusKey==107?"-+":NULL);
     if(hint)for(int j=0;j<2;j++){
@@ -271,7 +277,7 @@ static void render(Input i,uint64_t now){
         gauge(text,100,2,opacity*.01f,now);
         hudBottom-=hudPitch(2);
     }else if(a>0&&(!off||offSteer)){
-        gauge(text,mode==1?settings.walk:feedback==BRAKE?settings.brake:driveBar(),mode,a,now);
+        gauge(text,mode==1?(feedback==SPRINT?sprintPct:settings.walk):feedback==BRAKE?settings.brake:driveBar(),mode,a,now);
         hudBottom-=hudPitch(mode);
     }
     if(steering&&steerShown&&now-steerShown<(unsigned)fadeMs){
