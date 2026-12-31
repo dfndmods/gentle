@@ -24,6 +24,14 @@ static int driveBar(void){
 static void syncBrake(Settings *s){
     if(linked&&s->gas)s->brake=brakeAt(s->gas);
 }
+// Keep the reset targets separate from the starting wheel positions.
+// A legacy INI supplies its old pressure values for both.
+static void initialPositions(int walk,int drive){
+    defaults=settings;
+    if(settings.walk)settings.walk=walkValue(walk);
+    if(settings.gas)settings.gas=drive;
+    syncBrake(&settings);
+}
 static int minusKey=189,plusKey=187,step=5,resetMs=1000;
 static int hudEnabled=1,opacity=70,scale=100,showPressure=1,fadeMs=2000;
 static int mode,feedback;
@@ -70,6 +78,7 @@ static void controls(Input i,bool foot,bool minus,bool plus,uint64_t now){
     }
     shownAt=changed=now;dirty=true;
 }
+static const char *vehicleTitle(void);
 static float caption(char *buf,size_t n,Input i,uint64_t now){
     if(!feedback||!mode||!hudEnabled||(mode==1&&i.shift))return 0;
     uint64_t elapsed=now-shownAt;
@@ -79,7 +88,7 @@ static float caption(char *buf,size_t n,Input i,uint64_t now){
     else if(showPressure&&!(linked&&feedback==GAS))
         snprintf(buf,n,"%s %d%%",feedback==WALK?("GENTLE WALK"):feedback==GAS?"THROTTLE":"BRAKE",
             feedback==WALK?settings.walk:feedback==GAS?gasAt(settings.gas):settings.brake);
-    else if(!showPressure)snprintf(buf,n,"%s",mode==1?("GENTLE WALK"):"GENTLE DRIVE");
+    else if(!showPressure)snprintf(buf,n,"%s",mode==1?("GENTLE WALK"):vehicleTitle());
     else if(mode==1)snprintf(buf,n,"%s %d%%","GENTLE WALK",settings.walk);
     else if(gas&&i.driveMod)snprintf(buf,n,"GAS %d%%   BRAKE %d%%",gasAt(settings.gas),settings.brake);
     else if(gas)snprintf(buf,n,"GAS %d%%",gasAt(settings.gas));

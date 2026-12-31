@@ -1,8 +1,9 @@
 static bool cycleRideValid;
 // The model list is shared by the native runners. Cache by full vehicle
 // handle and keep the optional override local to the current ride.
-static uint64_t rideId,modelId,bicycleId,handId,cycleShown;
-static Pair lastRide,brakedRide;
+static uint64_t modelId,bicycleId,handId,cycleShown;
+static Pair lastRide,brakedRide,profileRide;
+static int rideTerrain;
 static int detectedRide,cycleState;
 static bool cycleTicked,cycleReady,cycleLive,brakeApplied;
 static bool sameRide(Pair a,Pair b){return a.lo==b.lo&&a.hi==b.hi;}
@@ -23,7 +24,7 @@ static void cycleStop(void){
     releaseBrake();cycleLive=false;cycleState=0;
 }
 static void cycleDismount(void){
-    cycleStop();lastRide=(Pair){0};detectedRide=rideOverride=0;
+    profileRide=(Pair){0};cycleStop();lastRide=(Pair){0};detectedRide=rideOverride=0;
 }
 static int identifyRide(Pair ride){
     Pair m={0},result={0};
@@ -46,17 +47,53 @@ static int identifyRide(Pair ride){
     char msg[120];snprintf(msg,sizeof msg,"GK1000: ride model=%016llx kind=%d",(unsigned long long)model,kind);note(msg);
     return kind;
 }
+// Some 1.0.2.1 maps expose model queries only. Check once per new ride.
+static bool aircraftModel(Pair ride){
+    static bool resolved;
+    static uint64_t entityModel,planeModel,heliModel;
+    if(!resolved){
+        resolved=true;
+        resolve("ENTITY::GET_ENTITY_MODEL",&entityModel);
+        resolve("VEHICLE::IS_THIS_MODEL_A_PLANE",&planeModel);
+        resolve("VEHICLE::IS_THIS_MODEL_A_HELI",&heliModel);
+    }
+    Pair m={0},result={0};
+    if(!cycleRead(entityModel,ride,2,0,&m))return false;
+    if(!(m.lo>>32))m.lo|=m.hi<<32;
+    if(!m.lo)return false;
+    return (cycleRead(planeModel,m,1,0,&result)&&result.lo==1)||
+           (cycleRead(heliModel,m,1,0,&result)&&result.lo==1);
+}
+static void chooseVehicle(Pair player,bool riding){
+    int next=LAND;
+    if(riding){
+        Pair ride={0};
+        bool valid=cycleRead(rideId,player,2,0,&ride)&&(ride.lo||ride.hi);
+        if(!valid||!sameRide(ride,profileRide)){
+            bool flying=pedFlag(planeId,player)||pedFlag(heliId,player);
+            if(!flying&&valid&&(!planeId||!heliId))flying=aircraftModel(ride);
+            rideTerrain=flying?AIR:
+                         pedFlag(boatId,player)?WATER:LAND;
+            profileRide=valid?ride:(Pair){0};
+        }
+        next=rideTerrain;
+    }else profileRide=(Pair){0};
+    airborne=next==AIR;
+    if(terrain!=next){
+        selectTune(next);clearSteer();ramp.running=false;shownAt=0;
+        leaveVehicle();bypassed=false;
+    }
+}
 static bool cycleInput(Pair player,uint64_t now,bool reset){
     if(!cycleEnabled||!buttonReady||airborne)return false;
     if(!cycleReady){
         cycleReady=true;
-        resolve("PED::GET_VEHICLE_PED_IS_USING",&rideId);
         resolve("ENTITY::GET_ENTITY_MODEL",&modelId);
         resolve("VEHICLE::IS_THIS_MODEL_A_BICYCLE",&bicycleId);
         resolve("VEHICLE::SET_VEHICLE_HANDBRAKE",&handId);
     }
-    Pair ride={0};
-    if(!cycleRead(rideId,player,2,0,&ride)||!(ride.lo||ride.hi)){
+    Pair ride=profileRide;
+    if(!(ride.lo||ride.hi)){
         static bool warned;
         if(!warned)note("GK1000: ride handle unavailable");
         warned=true;

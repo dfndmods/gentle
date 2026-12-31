@@ -1,4 +1,5 @@
 enum {TAB_X=638,TAB_Y=326,TAB_STEP=65,TAB_WIDTH=60,TAB_HEIGHT=34};
+static int playTerrain;
 static int row,drag=-1,capture=-1;
 static bool prevKeys[256],menuDown,conflict,discardClick;
 static uint64_t confirmUntil,repeatAt,tabConfirm;
@@ -66,6 +67,12 @@ static void resetTab(void){
 }
 static bool hit(float x,float y,float w,float h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
 static void resetAll(void){
+    int original=terrain;
+    for(int j=0;j<VEHICLE_TYPES;j++){
+        selectTune(j);gasHigh=brakeHigh=100;gasLow=5;brakeLow=40;
+        defaults.gas=50;limit=60;syncBrake(&defaults);syncBrake(&settings);
+    }
+    selectTune(original);
     gasHigh=brakeHigh=100;
     for(int n=0;n<OPTCOUNT;n++)setValue(n,fields[n].initial,true);
     for(int n=0;n<BINDS;n++)assign(n,stockKeys[n]);
@@ -181,10 +188,10 @@ static void paint(uint64_t now){
     snprintf(b,sizeof b,"%s   /   ENABLED",power);
     accent(963,282,5,5,5);menuText(b,978,279,81,152,199);
     face=condensed;
-    menuText("v1.0.0",1146,276,106,78,186);
+    menuText("v1.0.1",1146,276,106,78,186);
     if(hit(1244,260,38,38))bar(1244,260,38,38,41,50,63);
     centred("X",1244,280,109,38,235);
-    const char *tabs[]={"DISPLAY","MOVE","STEER","GYM","POOL & GOLF","CYCLE","IDLE","KEYS","DRIVE","PRESSURE"};
+    const char *tabs[]={"DISPLAY","MOVE","STEER","GYM","POOL & GOLF","CYCLE","IDLE","KEYS","VEHICLES","PRESSURE"};
     const int colors[]={1,0,2,4,5,6,7,1,1,4};
     int tabSize=usingOverlay?87:108;
     scale=tabSize;
@@ -204,6 +211,15 @@ static void paint(uint64_t now){
         if(current)accent(x,TAB_Y+TAB_HEIGHT-2,TAB_WIDTH,2,colors[j]);
         if(changes[j]||(!j&&displayChanged))bar(x+TAB_WIDTH-6,TAB_Y+2,5,5,255,193,75);
         centred(tabs[j],x,344,tabSize,TAB_WIDTH,current||hover?255:194);
+    }
+    if(page==8||page==2){
+        const char *labels[]={"LAND","WATER","AIR"};
+        for(int j=0;j<3;j++){
+            int x=638+106*j;
+            if(j==terrain)bar(x,365,102,22,31,45,65);
+            centred(labels[j],x,376,90,102,j==terrain?255:172);
+        }
+        menuText("PgUp / PgDn",1150,370,80,128,165);
     }
     face=body;
     if(page==7){
@@ -247,7 +263,8 @@ static void paint(uint64_t now){
             const char *idleChoices[]={"Off","Hold Ctrl","Hold I"};
             const char *variety[]={"Off","Classic first","Varied"};
             const char *nav[]={"Off","Radio","Radio + shops"};
-            const char *choice=n==NAV_WHEEL?nav[v]:n==IDLE_ORDER?(v?"Shuffle":"In order"):
+            const char *launch[]={"Off","On","Resume previous state"};
+            const char *choice=n==DEFAULT_ON?launch[v]:n==NAV_WHEEL?nav[v]:n==IDLE_ORDER?(v?"Shuffle":"In order"):
                (n>=IDLE_STAND&&n<=IDLE_LEDGE)?variety[v]:n==IDLE_MODE?idleChoices[v]:n==SWIM_MODE?swims[v]:n==C_BRAKE_MODE?brakes[v]:n==C_JUMP?hops[v]:n==C_RIDE?rides[v]:n==C_SPRINT?sprints[v]:n==HUD_STYLE?automatic[v]:n==CURVE?curves[v]:n==PREVIEW?modes[v]:v?"On":"Off";
             if(f->high==1&&f->low==0){
                 if(v)accent(1208,y+11,34,12,colors[page]);
@@ -298,7 +315,7 @@ static void finishMenu(void){
 #endif
     if(gymManual)manualUntil=GetTickCount64()+12000;
     closePointer();closeGuard=true;
-    opened=false;drag=capture=-1;conflict=false;tabConfirm=confirmUntil=0;savePanel();
+    opened=false;drag=capture=-1;conflict=false;tabConfirm=confirmUntil=0;savePanel();selectTune(playTerrain);
     flushWheel();offText=NULL;cancelGesture();clearSteer();
     prevDrive=prevWalk=xWasDown=zWasDown=steerPrev=middleWasDown=true;
     menuDown=menuHeld();focusLost=true;
@@ -323,7 +340,7 @@ static bool settingsInput(uint64_t now){
 #endif
         if(!ped&&!prepare()){stop("GK1000: unavailable input filter");return true;}
         atomic_store(&blockPanelTriggers,true);
-        opened=true;cancelGesture();clearSteer();flushWheel();offText=NULL;
+        playTerrain=terrain;opened=true;cancelGesture();clearSteer();flushWheel();offText=NULL;
         controls((Input){0},false,false,false,0);
         ramp.running=false;bypassed=false;mouseOn=startMouse();
         if(!mouseOn){finishMenu();return true;}
@@ -371,6 +388,15 @@ static bool settingsInput(uint64_t now){
         int tab=page;
         if(edgeKey(9))for(int j=0;j<TAB_COUNT;j++)if(page==tabOrder[j]){tab=tabOrder[(j+1)%TAB_COUNT];break;}
         for(int j=0;j<TAB_COUNT;j++)if(click&&hit(TAB_X+j*TAB_STEP,TAB_Y,TAB_WIDTH,TAB_HEIGHT))tab=tabOrder[j];
+        if(page==8||page==2){
+            int selected=terrain;
+            if(edgeKey(33))selected=(terrain+2)%3;
+            if(edgeKey(34))selected=(terrain+1)%3;
+            for(int j=0;j<3;j++)if(click&&hit(638+106*j,363,102,26))selected=j;
+            if(selected!=terrain){
+                drag=-1;rangeFocus=0;tabConfirm=confirmUntil=0;selectTune(selected);
+            }
+        }
         if(page!=tab){page=tab;row=0;drag=-1;tabConfirm=confirmUntil=0;}
         int len=countRows();
         if(edgeKey(38))row=(row+len-1)%len;

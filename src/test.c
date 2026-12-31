@@ -37,12 +37,12 @@ static bool snapshot(uint64_t addr,void *dest,size_t bytes){
 static void say(void *u,vise_log_level_t l,vise_str_view_t s){puts(s.data);}
 static vise_status_t image(void *u,vise_target_image_info_v1 *i){i->image_size=TEST_SIZE;i->coff_timestamp=0x6AF783D4;i->base_address=0x140000000ULL;i->build=view("1.0.2.1");return VISE_OK;}
 static vise_status_t menu(void *u,int32_t *m){*m=menuOpen;return VISE_OK;}
-static bool gymContext,combat,gymScript,table,duck,air,golfTable;
+static bool gymContext,combat,gymScript,table,duck,sea,air,golfTable;
 static uint64_t model=42;
 static bool underwater,brakeSet;
 static int writes,passenger,lights,driverReads;
 static int runningEngine=1;
-static vise_status_t lookup(void *u,vise_str_view_t n,uint64_t *id){*id=!strcmp(n.data,"HUD::_UICONTROLLER_GET_MINIGAME_INSTANCE")?21:!strcmp(n.data,"PED::IS_PED_USING_SCENARIO_HASH")?20:!strcmp(n.data,"VEHICLE::GET_DRIVER_OF_VEHICLE")?18:!strcmp(n.data,"VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS")?19:!strcmp(n.data,"PED::IS_PED_SWIMMING_UNDER_WATER")?17:!strcmp(n.data,"VEHICLE::_IS_VEHICLE_HANDBRAKE_ON")?16:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_USING")?12:!strcmp(n.data,"ENTITY::GET_ENTITY_MODEL")?13:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_BICYCLE")?14:!strcmp(n.data,"VEHICLE::SET_VEHICLE_HANDBRAKE")?15:!strcmp(n.data,"PED::IS_PED_CROUCHING")?8:!strcmp(n.data,"PED::GET_PED_STEALTH_MOVEMENT")?9:!strcmp(n.data,"PED::IS_PED_IN_ANY_PLANE")?10:!strcmp(n.data,"PED::IS_PED_IN_ANY_HELI")?11:!strcmp(n.data,"PAD::IS_CONTROL_ENABLED")?6:!strncmp(n.data,"SCRIPT::",8)?7:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_IN")?4:!strcmp(n.data,"VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING")?5:n.data[0]=='H'?1:n.data[1]=='E'?2:3;return ((*id==1&&missingPause)||(*id==2&&missingCar))?VISE_ERR_NOT_FOUND:VISE_OK;}
+static vise_status_t lookup(void *u,vise_str_view_t n,uint64_t *id){*id=!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_PLANE")?23:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_HELI")?24:!strcmp(n.data,"PED::IS_PED_IN_ANY_BOAT")?22:!strcmp(n.data,"HUD::_UICONTROLLER_GET_MINIGAME_INSTANCE")?21:!strcmp(n.data,"PED::IS_PED_USING_SCENARIO_HASH")?20:!strcmp(n.data,"VEHICLE::GET_DRIVER_OF_VEHICLE")?18:!strcmp(n.data,"VEHICLE::SET_VEHICLE_INDICATOR_LIGHTS")?19:!strcmp(n.data,"PED::IS_PED_SWIMMING_UNDER_WATER")?17:!strcmp(n.data,"VEHICLE::_IS_VEHICLE_HANDBRAKE_ON")?16:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_USING")?12:!strcmp(n.data,"ENTITY::GET_ENTITY_MODEL")?13:!strcmp(n.data,"VEHICLE::IS_THIS_MODEL_A_BICYCLE")?14:!strcmp(n.data,"VEHICLE::SET_VEHICLE_HANDBRAKE")?15:!strcmp(n.data,"PED::IS_PED_CROUCHING")?8:!strcmp(n.data,"PED::GET_PED_STEALTH_MOVEMENT")?9:!strcmp(n.data,"PED::IS_PED_IN_ANY_PLANE")?10:!strcmp(n.data,"PED::IS_PED_IN_ANY_HELI")?11:!strcmp(n.data,"PAD::IS_CONTROL_ENABLED")?6:!strncmp(n.data,"SCRIPT::",8)?7:!strcmp(n.data,"PED::GET_VEHICLE_PED_IS_IN")?4:!strcmp(n.data,"VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING")?5:n.data[0]=='H'?1:n.data[1]=='E'?2:3;return ((*id==1&&missingPause)||(*id==2&&missingCar))?VISE_ERR_NOT_FOUND:VISE_OK;}
 static bool simulateMove;static int moves; static bool male; static IVec destination;
 static int scene,exits,startsIdle;
 static unsigned playing;
@@ -83,6 +83,8 @@ static vise_status_t invoke(void *u,uint64_t id,vise_native_ctx_v1 *c){
     }
     return VISE_OK;
  }
+ if(id==23||id==24){assert(c->arg_count==1);c->returns[0]=c->args[0]==(id==23?888:889);return VISE_OK;}
+ if(id==22){c->returns[0]=sea;return VISE_OK;}
  if(id==20){assert(c->arg_count==3);c->returns[0]=useGrinder&&c->args[2]==0x0A7E6674u;return VISE_OK;}
  if(id==21){assert(c->arg_count==0);c->returns[0]=minigameInstance;return VISE_OK;}
  if(id==18){driverReads++;assert(c->arg_count==2);c->returns[0]=passenger?55:89;c->returns[1]=54;return VISE_OK;}
@@ -97,7 +99,7 @@ static vise_status_t invoke(void *u,uint64_t id,vise_native_ctx_v1 *c){
  else if(id==7){assert(c->arg_count==1);c->returns[0]=c->args[0]==0x047430EA?gymScript:c->args[0]==0xda956bab?table:c->args[0]==0x31e7ec5f?golfTable:0;}
  else if(id==17){assert(c->arg_count==2);c->returns[0]=underwater;}
  else if(id==16){assert(c->arg_count==2);c->returns[0]=brakeSet;}
- else if(id==12){assert(c->arg_count==2);c->returns[0]=model+4;c->returns[1]=100;}
+ else if(id==12){assert(c->arg_count==2);c->returns[0]=model+4+(air?100:sea?200:0);c->returns[1]=100;}
  else if(id==13){assert(c->arg_count==2);c->returns[0]=model;}
  else if(id==14){assert(c->arg_count==1);c->returns[0]=model==999;}
  else if(id==15){assert(c->arg_count==3);brakeSet=c->args[2]!=0;}
@@ -144,7 +146,15 @@ int main(void){
  h=&host;missingPause=true;
  assert(startOn&&masterOn&&sharedZ&&idleProps);
  // Retain regression coverage for separate controls and legacy tap-to-exit.
- wheelOnly=false;pressureStep=4;sharedZ=0;settings=(Settings){40,50,65,false};syncBrake(&settings);defaults=settings;
+ wheelOnly=false;pressureStep=4;sharedZ=0;settings=(Settings){40,50,65,false};syncBrake(&settings);
+ initialPositions(100,100);
+ assert(settings.walk==100&&settings.gas==100&&settings.brake==100);
+ assert(defaults.walk==40&&defaults.gas==50&&defaults.brake==68);
+ setValue(WALKDEF,35,true);setValue(GASDEF,55,true);
+ assert(defaults.walk==35&&defaults.gas==55&&settings.walk==100&&settings.gas==100);
+ setValue(WALKDEF,40,true);setValue(GASDEF,50,true);
+ settings=defaults;initialPositions(settings.walk,settings.gas);
+ assert(settings.walk==40&&settings.gas==50&&settings.brake==68);
  vise_target_image_info_v1 img={0};image(NULL,&img);
  img.image_size--;assert(!startPad(&img));img.image_size++;
  support=false;assert(!startPad(&img));support=true;
@@ -446,6 +456,12 @@ int main(void){
  wheelRaw=-120;run("\002");assert(poolAim==35);
  run("\002J");rightInput(&ms,-1,0);EQ(rx,-1);
  keys[spinKey]=true;poolDX=90;EQ(look(),0);assert(poolDX==90);run("\002F");axes(0,0,0,0);EQ(x,.75f);EQ(look(),0);
+ run("\002FW");axes(0,-1,1,0);EQ(gas,0);EQ(y,0);EQ(x,.75f);
+ run("\002FS");axes(0,1,0,1);EQ(brake,0);EQ(y,0);
+ run("\002FW\001");axes(0,-1,1,0);EQ(gas,1);
+ run("\002W");axes(0,-1,1,0);EQ(gas,1);EQ(y,-1);
+ run("\002S");axes(0,1,0,1);EQ(brake,1);EQ(y,1);
+ run("\002F");
  run("\002");axes(0,0,0,0);EQ(x,0);EQ(spinX,.75f);
  modal=false; run("\002F\004");EQ(spinX,0);run("\002P");assert(!poolLive&&!poolStick);
  ms+=1300;run("\002");assert(!poolLive);run("\002P");assert(poolLive);
@@ -602,8 +618,23 @@ int main(void){
  run("I");ms+=700;run("I");assert(!playing);idleMode=1;run("");
  scene=0;HOLD_IDLE();assert(playing);run("");playing=0;ms+=3000;run("");assert(!idleOwn);
  scene=1;HOLD_IDLE();assert(playing);menuOpen=true;run("");assert(!playing);menuOpen=false;run("");run("");run("");run("");
- car=true;air=true;driveWanted=steeringWanted=true;run("W\020");assert(airborne&&!bypassed&&flightPitch);
+ car=true;sea=true;driveWanted=steeringWanted=true;
+ VehicleTune land=currentTune();
+ run("W");assert(terrain==WATER&&settings.gas==100);
+ wheelRaw=-120;run("W");assert(settings.gas==96);
+ setValue(STEERDEF,35,true);setValue(GASDEF,70,true);setValue(STOP_LO,25,true);
+ run("\004");assert(settings.gas==70);run("");
+ air=true;run("W");assert(terrain==AIR&&settings.gas==100&&limit==60);
+ wheelRaw=-120;run("W");assert(settings.gas==96);
+ run("W\020");assert(airborne&&bypassed&&flightPitch);
  axes(0,-1,1,0);assert(fabsf(y)<1);
+ air=false;run("W");assert(terrain==WATER&&limit==35&&settings.gas==70&&brakeLow==25);
+ sea=false;run("");assert(terrain==LAND&&settings.gas==land.gas&&limit==land.steer&&brakeLow==land.brakeLo);
+ uint64_t oldModel=model;planeId=heliId=0;sea=true;
+ model=888;run("");assert(terrain==AIR);
+ model=889;run("");assert(terrain==AIR);
+ sea=false;model=oldModel;run("");assert(terrain==LAND);
+ planeId=10;heliId=11;
  driveWanted=steeringWanted=air=false;run("");run("");
  // Cycle, paddle, brake, ride override and context isolation.
  model=0x70d54e4d43616bcbULL;run("W");assert(cycleLive);axes(.55f,0,1,0);EQ(x,.55f);EQ(y,-.60f);EQ(gas,0);
@@ -648,6 +679,9 @@ int main(void){
     mx+=TAB_WIDTH/2+2;run("\001");run("");assert(page==tabOrder[j]);
  }
  mx=TAB_X+TAB_STEP*2+35;my=340;run("\001");run("");assert(page==8&&countRows()==9);
+ mx=770;my=376;run("\001");run("");assert(terrain==WATER&&defaults.gas==70);
+ mx=881;run("\001");run("");assert(terrain==AIR&&defaults.gas==50);
+ mx=660;run("\001");run("");assert(terrain==LAND);
  mx=943;my=406;run("\001");mx=1157;run("\001");run("");assert(gasLow==100&&gasHigh==100&&gasAt(5)==100);
  mx=1157;run("\001");mx=943;run("\001");run("");assert(gasLow==5);
  my=455;mx=1022;run("\001");mx=1157;run("\001");run("");assert(brakeLow==100&&settings.brake==100);

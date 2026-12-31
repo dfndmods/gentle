@@ -162,6 +162,8 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
     unsigned red=kind==1?255:kind==3?255:35;
     unsigned green=kind==1?44:kind==3?195:222;
     unsigned blue=kind==1?148:kind==3?58:238;
+    if(kind==2&&terrain==WATER){red=61;green=146;blue=255;}
+    if(kind==2&&terrain==AIR){red=164;green=107;blue=255;}
     if(kind==4){red=255;green=85;blue=163;}
     if(kind==8){red=255;green=126;blue=58;}
     if(kind==7){red=86;green=241;blue=176;}
@@ -170,7 +172,7 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
         static const char *const names[]={"","WALK","DRIVE","STEER","LT","RT","GYM","POOL","CYCLE"};
         char line[64];
         const char *name=kind==7?(golfLive?"GOLF":placing?"PLACE":strokeLocked?"LOCK":spinWasDown?"SPIN":"POOL"):names[kind];
-        if(kind==2)snprintf(line,sizeof line,"GAS %d%%   BRAKE %d%%",bypassed?100:gasAt(settings.gas),bypassed?100:settings.brake);
+        if(kind==2)snprintf(line,sizeof line,"%s %d%%   BRAKE %d%%",terrain==AIR?"FLIGHT":terrain==WATER?"SAIL":"GAS",bypassed?100:gasAt(settings.gas),bypassed?100:settings.brake);
         else snprintf(line,sizeof line,"%s  %d%%%s",name,kind==6?gymLevel:pct,
              (kind==4||kind==5)&&strstr(text,"WHEEL")?"   WHEEL":"");
         oy=hudBottom-29*s;
@@ -201,7 +203,7 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
     int oldScale=scale;
     face=condensed;scale=scale*125/100;
     if(detail){
-        fitText(airborne?"GENTLE FLIGHT":"GENTLE DRIVE",a,0,0,255,room);
+        fitText(vehicleTitle(),a,0,0,255,room);
         scale=oldScale*120/100;
     }
     fitText(text,a,0,extra,detail?217:255,detail?width:room);

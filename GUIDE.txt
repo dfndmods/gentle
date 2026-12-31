@@ -1,10 +1,10 @@
-Gentle 1.0.0 | DFND | Controls and troubleshooting
+Gentle 1.0.1 | DFND | Controls and troubleshooting
 
 Settings and power
 Ctrl+Shift+M opens settings by default. A custom setting such as Num 0
 takes priority. Reset Settings in Keys to restore Ctrl+Shift+M.
 Ctrl+Shift+G toggles the entire plugin. Re-enabling also turns shared
-assists back on, even if they were off before disabling Gentle.
+assists back on unless Resume previous state is selected.
 Split walk and drive toggles retain their separate choices. Individual
 feature switches, steering preference and saved pressure values survive.
 Live activities end on power-off. Restart those activities explicitly.
@@ -13,6 +13,27 @@ The Display tab controls plugin power at launch. Move controls assists
 at launch. While enabled, Z toggles assists together by default.
 Steering has its own shortcut. For separate walking and driving toggles,
 turn off Shared toggle under Move.
+Choose Move > Assists at launch > Resume previous state to restore the
+last shared Z setting or both separate toggles. On remains the default.
+Steering remembers its own toggle across launches. Live RT/LT pressure
+starts at zero. Pool and gym sessions are never resumed at launch.
+
+First drive and walk
+New installs begin at 100% walking pace and 100% throttle. Scroll to
+adjust. Gentle remembers your last values. Middle-click on foot for 40%
+or while driving for 50%. Change Walk reset pace under Move and Drive
+reset position under Drive. Editing these targets leaves current values
+alone. Existing installations can keep their INI files.
+
+Vehicle profiles
+Gentle Drive (land), Gentle Sail (boats) and Gentle Flight (aircraft)
+switch automatically. Water and Air start at 100%. Each remembers
+its own wheel position, acceleration and braking ranges, middle-click
+reset position and steering strength. Kayaks keep their paddle controls.
+In Vehicles or Steer, click Land, Water or Air or use Page Up/Down.
+This only selects the profile to edit. The other options are shared.
+Z and / still toggle the assists and steering. Shift bypasses both
+pressure limits while held. The runner can also use Shift for pitch.
 
 Display and editing
 Choose Gentle HUD in Display. Standard gives full labels, Minimal gives
@@ -49,8 +70,8 @@ tap Z once. This uses the Assists binding. Alternatively arm Manual set
 under Gym before lifting. Keep shared assists enabled. Scroll to adjust
 release speed. The default is 50 percent. 10 percent is slowest and
 100 percent releases immediately. Let go of both buttons to lower.
-Movement, R or loss of focus cancels the assist. Automatic start depends
-on native controls or script availability. There is no visual detection.
+Movement, R or loss of focus cancels the assist. Gym uses exercise events when available,
+with the previous control and script checks as a fallback. There is no visual detection.
 
 Pool and Golf
 Tap P once at the table. Hold right-click as usual to enter cue view.
@@ -88,7 +109,7 @@ confirm how the game applied the input.
 Ctrl+Shift+P is a separate emergency option. It disables sports and
 right-stick assistance including radio scrolling until the game restarts.
 
-Wheel navigation | Settings > Drive > Menu scrolling
+Wheel navigation | Settings > Vehicles > Menu scrolling
 Radio (default) - Hold Left Arrow in a vehicle and wait for the radio.
 Tap Up Arrow for Vehicle or Down Arrow for On Demand. Each press moves
 one step, with no automatic repeat. The mouse wheel works alongside
@@ -104,11 +125,11 @@ Leave ShopGuard enabled. Try this while parked. The emergency Sports
 disable shortcut detaches the right-stick hook until restart, which
 also disables radio scrolling.
 
-Drive > Q / E indicators
+Vehicles > Q / E indicators
 New installations default to On. An existing saved Off remains Off.
 Switch Off to leave all indicator actions to your runner.
 To use a custom pair, set both Indicate entries in Keys. This changes
-the Drive switch label to Custom indicators. Choose spare keys because
+the Vehicles switch label to Custom indicators. Choose spare keys because
 the runner can still use them. Reset both for standard Q/E controls.
 
 Contextual Q / E setup
@@ -144,7 +165,7 @@ ReverseSides=0
 TauntVK=0
 
 
-Drive | Settings > Drive
+Drive | Settings > Vehicles
 Drag the two ends of each range. The wheel position runs from 5 to 100.
 Each pedal interpolates between its endpoints. Set both ends to the same
 value for fixed pressure. For keyboard editing press Enter to switch ends

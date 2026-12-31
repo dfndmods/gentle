@@ -27,6 +27,14 @@ static void sawCueInput(unsigned bit){
     if(!(atomic_load_explicit(&cueDelivered,memory_order_relaxed)&bit))
         atomic_fetch_or_explicit(&cueDelivered,bit,memory_order_relaxed);
 }
+// Only a fresh cue-view command qualifies. Golf clears poolStick and
+// placement has its own sentinel. Never consume OS keyboard events.
+static bool editingTip(uint64_t cmd){
+    return cmd && atomic_load(&poolCapture) && !atomic_load(&windowLost)
+        && !((cmd&0xfc00)==0x8000 && (cmd&(1u<<25)))
+        && (uint32_t)GetTickCount64()-(uint32_t)(cmd>>32)<=150
+        && key(2) && key(spinKey) && focused();
+}
 static void VISE_CALL leftInput(void *pad,float x,float y){
     if(atomic_load(&disabled)){((StickFn)stickNext)(pad,x,y);return;}
     uint64_t cmd=atomic_load(&poolStick);
@@ -40,6 +48,7 @@ static void VISE_CALL leftInput(void *pad,float x,float y){
             if(placeKeys&&!key(rightKey)&&!key(leftMove)&&!key(backKey)&&!key(forwardKey)){
                 ((StickFn)stickNext)(pad,x,y);return;
             }
+            if(!placeKeys && key(spinKey))dy=0; // F pressed between script ticks
             if(dx||dy)sawCueInput(placeKeys?CUE_PLACE:CUE_MOVE);
             float speed=((cmd>>16)&255)*.01f;
             if((cmd&(1u<<24))&&dy&&!dx)speed=1;
@@ -101,6 +110,7 @@ static void VISE_CALL triggerInput(void *pad,uint32_t which,float pull,float res
         unsigned pct=level(n),ride=rideCommand();
         // Trigger values 101..201 encode an absolute command, including zero.
         if(atomic_load(&blockPanelTriggers))pull=0;
+        else if(pull>0 && editingTip(atomic_load(&poolStick)) && key(which?forwardKey:backKey) && !(which&&key(1)))pull=0;
         else if(ride){
             if(brakeDown(ride)){
                 if(which)pull=(ride&BRAKE_RT)?1.f:0.f;
@@ -113,7 +123,7 @@ static void VISE_CALL triggerInput(void *pad,uint32_t which,float pull,float res
                 float value=(pct-101)*.01f;
                 pull=value;
             }
-        }else if(pct&&(atomic_load(&airborne)||!driveBypassHeld())&&focused()&&pull>0&&pull<=1&&key(which?forwardKey:backKey)&&!key(which?backKey:forwardKey)){
+        }else if(pct&&!driveBypassHeld()&&focused()&&pull>0&&pull<=1&&key(which?forwardKey:backKey)&&!key(which?backKey:forwardKey)){
             float cap=pct*.01f;
             if(pull>cap){pull=cap;}
         }

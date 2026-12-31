@@ -26,11 +26,11 @@ static bool powerInput(uint64_t now){
             atomic_store(&flightPitch,false);poolOff();gymCancel();gymManual=false;
             if(gymSaveAt){saveGym();gymSaveAt=0;}
             if(extraSave){saveExtras();extraSave=0;}
-            if(dirty)saveChanges();
+            if(dirty||modesDirty)saveChanges();
             endMouse();mouseOn=false;flushWheel();
             showOff("GENTLE OFF",now);note("GK1000: plugin off");
         }else{
-            if(sharedZ)masterOn=walkWanted=driveWanted=true;
+            if(sharedZ&&startOn!=RESUME_ASSISTS)masterOn=walkWanted=driveWanted=true;
             suspended=false;clearTicks=0;masterPending=false;revalidate=true;
             menuDown=menuHeld();poolPrev=key(poolKey);
             prevDrive=prevWalk=zWasDown=xWasDown=steerPrev=middleWasDown=true;

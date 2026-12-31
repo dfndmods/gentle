@@ -20,7 +20,8 @@ static void options(void){
     tauntKey=option(L"Indicators",L"TauntVK",0,0,255);
     linked=option(L"Driving",L"LinkedBrake",1,0,1);
     syncBrake(&settings);
-    defaults=settings;
+    initialPositions(option(L"Walking",L"InitialPressure",settings.walk,21,100),
+                     option(L"Driving",L"InitialPressure",settings.gas,5,100));
     wcscpy(statePath,ini);wcscpy(wcsrchr(statePath,L'\\')+1,L"Gentle.state.ini");
     minusKey=trimKey(L"DecreaseKey",VK_OEM_MINUS);
     plusKey=trimKey(L"IncreaseKey",VK_OEM_PLUS);
@@ -57,13 +58,22 @@ static void options(void){
         syncBrake(&settings);
     }
 }
+#include "vehicles.h"
 static void saveChanges(void){
+    if(modesDirty){
+        modesDirty=false;
+        wchar_t mask[8];
+        swprintf(mask,8,L"%d",modeBits());
+        if(!WritePrivateProfileStringW(L"Last",L"Modes",mask,statePath))
+            note("GK1001: toggle save failed");
+    }
     if(!dirty)return;
     dirty=false;
+    saveTunes();
     if(!remember)return;
-    wchar_t buf[96];swprintf(buf,96,L"%d,%d,%d",settings.walk,settings.gas,settings.brake);
+    wchar_t buf[96];swprintf(buf,96,L"%d,%d,%d",settings.walk,tunes[LAND].gas,mappedPressure(tunes[LAND].gas,tunes[LAND].brakeLo,tunes[LAND].brakeHi));
     if(!WritePrivateProfileStringW(L"Last",L"Values",buf,statePath))note("GK1000: could not save adjustments");
-    swprintf(buf,96,L"%d",limit);
+    swprintf(buf,96,L"%d",tunes[LAND].steer);
     if(!WritePrivateProfileStringW(L"Last",L"Steering",buf,statePath))note("GK1000: steering save failed");
     else WritePrivateProfileStringW(L"Last",L"SteeringV14",L"1",statePath);
 }

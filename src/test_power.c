@@ -4,7 +4,21 @@
 int main(void){
  vise_host_api_v1 host={.log=say,.target_image=image,.is_menu_open=menu,.resolve_native_name=lookup,.invoke_native=invoke,
  .query_capability=cap,.register_hook=attach,.unregister_hook=detach};
- h=&host;run("");run("");
+ h=&host;
+ for(int split=0;split<2;split++)for(int bits=0;bits<8;bits++){
+    sharedZ=!split;setValue(DEFAULT_ON,2,false);restoreModes(bits);
+    assert(steeringWanted==!!(bits&4));
+    assert(walkWanted==!!(bits&1)&&driveWanted==!!(bits&(split?2:1)));
+    assert(modeBits()==(split?bits:((bits&4)|((bits&1)?3:0))));
+    for(int launch=0;launch<2;launch++){
+        setValue(DEFAULT_ON,launch,false);restoreModes(bits);
+        assert(walkWanted==launch&&driveWanted==launch&&steeringWanted==!!(bits&4));
+    }
+ }
+ sharedZ=true;startOn=2;restoreModes(99);assert(modeBits()==3);
+ restoreModes(4);run("");run("");run("\021\020G");run("");run("\021\020G");run("");
+ assert(!disabled&&!masterOn&&steeringWanted);
+ startOn=1;restoreModes(3);run("");run("");
  assert(sigEnabled==2&&!disabled&&powerKey==POWER_CHORD&&bootEnabled);
  // Reproduce an off Z master followed by three complete power cycles.
  run("v");run("");assert(!opened&&menuKey==MENU_CHORD);

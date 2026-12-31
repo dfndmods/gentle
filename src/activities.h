@@ -1,5 +1,5 @@
 // Optional query failures should leave the ordinary movement path intact.
-static uint64_t swimId,planeId,heliId;
+static uint64_t swimId,planeId,heliId,boatId,rideId;
 static bool optionalReady,poolPrev;
 static uint64_t poolLast,poolIdle;
 static float spinX,spinY;
@@ -12,6 +12,8 @@ static void optionalNatives(void){
     optionalReady=true;
     resolve("PED::IS_PED_SWIMMING_UNDER_WATER",&swimId);
     resolve("PED::IS_PED_IN_ANY_PLANE",&planeId);
+    resolve("PED::GET_VEHICLE_PED_IS_USING",&rideId);
+    resolve("PED::IS_PED_IN_ANY_BOAT",&boatId);
     resolve("PED::IS_PED_IN_ANY_HELI",&heliId);
 }
 // Compare only at session start and input edges. A disabled attack
@@ -171,7 +173,7 @@ static bool poolInput(enum Screen ui,uint64_t now,bool toggle,bool reset){
             cueRequested|=CUE_SPIN;
             if(!reset){
                 spinX+=dx*poolSpin/6000.f+sx*dt*.0015f;
-                spinY+=dy*poolSpin/6000.f+sy*dt*.0015f;
+                spinY+=dy*poolSpin/6000.f;
                 unitDisk(&spinX,&spinY);
             }
             sx=spinX;sy=spinY;

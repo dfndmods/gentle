@@ -1,6 +1,6 @@
 # Gentle
 
-**An immersive M/KB mod for GTA VI** · v1.0.0 · by DFND
+**An immersive M/KB mod for GTA VI** · v1.0.1 · by DFND
 
 Walk with the crowd, cruise through traffic or pull up and lean against your car. Gentle brings analogue control to M/KB and fixes some awkward minigame controls along the way.
 
@@ -15,6 +15,12 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 - **Tap Q** to indicate left or **E** for right. Tap again to cancel. Hold **E** and press **Q** to swap characters.
 - Press **Backslash** to taunt while driving.
 - **Hold Left Arrow** to open the radio, then **scroll** or press **↑ / ↓** for vehicle controls.
+
+## Gentle Sail and Gentle Flight
+
+- Boats and aircraft switch profiles automatically. Choose **Land**, **Water** or **Air** under **Vehicles** or **Steer** to tune each separately.
+- New installs start at 100% walking and driving pressure. **Middle-click** resets to 40% on foot or 50% in a vehicle. Change these reset values under **Move** and **Vehicles**.
+- Steering remembers its toggle. Select **Move → Assists at launch → Resume previous state** to remember **Z** too.
 
 ## On foot
 
@@ -45,7 +51,7 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 Built and tested on **Tequila** for offline single-player on Windows x64. Requires **VISE 1.0.0** and game build **1.0.2.1**. A compatible Darner Native build may also work.
 
-1. Close the game and download **Gentle-1.0.0.zip** from [Releases](https://github.com/dfndmods/gentle/releases).
+1. Close the game and download **Gentle-1.0.1.zip** from [Releases](https://github.com/dfndmods/gentle/releases).
 2. Copy `Gentle.asi` and `Gentle.ini` into `native/plugins/`.
 3. Launch the game. Assists start enabled.
 
@@ -57,6 +63,6 @@ Built and tested on **Tequila** for offline single-player on Windows x64. Requir
 - **Tap Z** to toggle shared assists. Steering has its own **/** switch.
 - **Ctrl + Shift + G** turns the whole mod off or back on.
 
-Using custom Q/E bindings? Turn off **Drive → Q / E indicators** to leave those keys to your runner. Pose alignment varies by surface.
+Using custom Q/E bindings? Turn off **Vehicles → Q / E indicators** to leave those keys to your runner. Pose alignment varies by surface.
 
 [Privacy and bug reports](SECURITY.md) · [Release notes](CHANGELOG.md) · [VISE SDK licence](VISE-LICENSE.txt)

@@ -74,6 +74,27 @@ static vise_str_view_t view(const char *s){return (vise_str_view_t){s,strlen(s)}
 static void note(const char *s){h->log(h->ctx,VISE_LOG_INFO,view(s));}
 static void stop(const char *s){active=false;failed=true;note(s);}
 #include "controls.h"
+enum { RESUME_ASSISTS=2, MODE_WALK=1, MODE_DRIVE=2, MODE_STEER=4 };
+static bool modesDirty;
+static void modesChanged(uint64_t now){
+    modesDirty=true;changed=now;
+}
+// Store requested toggles only. Suspensions, live activities and trigger
+// positions must never become the next launch state.
+static int modeBits(void){
+    return (steeringWanted?MODE_STEER:0) |
+        ((sharedZ?masterOn:walkWanted)?MODE_WALK:0) |
+        ((sharedZ?masterOn:driveWanted)?MODE_DRIVE:0);
+}
+static void restoreModes(int bits){
+    if(bits<0||bits>7)bits=MODE_WALK|MODE_DRIVE;
+    steeringWanted=(bits&MODE_STEER)!=0;
+    bool resume=startOn==RESUME_ASSISTS;
+    walkWanted=resume?(bits&MODE_WALK)!=0:startOn!=0;
+    driveWanted=resume?(bits&MODE_DRIVE)!=0:startOn!=0;
+    if(sharedZ)driveWanted=walkWanted;
+    masterOn=!sharedZ||walkWanted;
+}
 static int hudPitch(int kind){return scale*(hudMode==1?44:kind==2?96:68)/100;}
 static bool key(int k);
 // The runner may poll triggers between script ticks. Also sample each
@@ -85,6 +106,9 @@ static bool driveBypassHeld(void){
 static bool focused(void);
 #include "steering.h"
 #include "shop.h"
+#ifdef TEST
+#include "vehicles.h"
+#endif
 #ifndef TEST
 static wchar_t ini[4096];
 #include "config.h"
@@ -168,10 +192,9 @@ static bool configure(void){
     fullTravel=option(L"Minigame",L"FullTravel",450,30,10000);
     enabledMeter=option(L"Minigame",L"Enabled",1,0,1)&&
         (walkKey!='Z'||walkToggle)&&(driveKey!='Z'||toggleMode);
-    loadPanel();disabled=!bootEnabled;
+    loadPanel();loadTunes();disabled=!bootEnabled;
     linked=true;syncBrake(&defaults);syncBrake(&settings);
-    masterOn=startOn!=0;
-    walkWanted=driveWanted=masterOn;
+    restoreModes(GetPrivateProfileIntW(L"Last",L"Modes",3,statePath));
     guard=option(L"Interface",L"ShopGuard",1,0,1)!=0;
     return true;
 }
@@ -187,6 +210,7 @@ static bool resolve(const char *s,uint64_t *id){
     char msg[180];snprintf(msg,sizeof msg,"GK1000: %s status=%d hash=%llx",s,(int)status,(unsigned long long)*id);note(msg);
     return *id!=0;
 }
+#include "gym_events.h"
 #include "pad_filter.h"
 static bool prepare(void){
     vise_target_image_info_v1 img={.size=sizeof img};
@@ -210,6 +234,7 @@ static bool prepare(void){
     uint64_t hookStart=GetTickCount64();
 #endif
     bool ok=startPad(&img);
+    if(ok)installGymEvents();
 #ifndef TEST
     uint64_t elapsed=GetTickCount64()-hookStart;
     if(elapsed>=20){
@@ -238,7 +263,7 @@ static void meterHUD(unsigned pct,int lt,const char *role,float alpha,uint64_t n
 }
 static unsigned testGymFill;
 static void gymHUD(unsigned pct,uint64_t now){testGymFill=pct;char text[64];gymCaption(text,sizeof text);}
-static void saveChanges(void){dirty=false;}
+static void saveChanges(void){dirty=modesDirty=false;}
 static void render(Input i,uint64_t now){char b[64];caption(b,sizeof b,i,now);}
 #endif
 #include "gesture.h"
@@ -272,7 +297,7 @@ static void processInput(uint64_t now){
     bool middle=key(resetKey);
     bool clicked=((atomic_exchange(&middleEvent,false)&&resetKey==4)||middle)&&!middleWasDown;
     middleWasDown=middle;
-    if(dirty&&now-changed>=700)saveChanges();
+    if((dirty||modesDirty)&&now-changed>=700)saveChanges();
     bool emergency=focused()&&key(17)&&key(16)&&key('P');
     static bool emergencyHeld;
     static unsigned detachTries;
@@ -340,7 +365,7 @@ static void processInput(uint64_t now){
     if(now>=offUntil)offText=NULL;
     if(!key(1)&&!key(2))requireRelease=false;
     bool gymKey=(wt||zRise)&&(!sharedZ||(key(1)&&key(2)));
-    bool gymTry=gymAllowed&&(gymLive||gymManual||gymKey||(gymAuto&&paired));
+    bool gymTry=gymAllowed&&(gymLive||gymManual||gymKey||(gymAuto&&(paired||(exerciseUntil&&(wheelNotches||(key(1)&&key(2)))))));
     bool probeRide=cycleEnabled&&(cycleLive||rideOverride||key(forwardKey)||key(cycleBrakeKey)||key(cycleJumpKey));
     bool probeSwim=swimMode&&buttonReady&&(key(bypassKey)||atomic_load(&swimCommand));
     if(sharedZ&&!masterOn&&!masterPending&&!wt&&!st&&!steeringWanted&&!offText&&!sigLit)return;
@@ -367,7 +392,7 @@ static void processInput(uint64_t now){
         if(masterPending&&!wk){
             masterPending=false;
             if(now-masterAt<(unsigned)holdMs&&!meter){
-                masterOn=!masterOn;masterChanged=true;
+                masterOn=!masterOn;modesChanged(now);masterChanged=true;
                 walkWanted=driveWanted=masterOn;
                 cancelGesture();locked=false;flushWheel();wheelDelta=0;
                 if(!masterOn){
@@ -384,10 +409,11 @@ static void processInput(uint64_t now){
         if(!masterOn){
             if((st||(steerAllowed&&steeringWanted))&&ui==WORLD&&!key(9)&&call(ped,0,0,0,0,&p)&&(p.lo||p.hi)&&call(vehicle,5,p.lo,p.hi,0,&v)){
                 bool riding=v.lo!=0;
-                if(riding&&st){steeringWanted=!steeringWanted;clearSteer();steerShown=steeringWanted?now:0;
+                if(riding&&st){steeringWanted=!steeringWanted;modesChanged(now);clearSteer();steerShown=steeringWanted?now:0;
                     if(!steeringWanted)showOff("GENTLE STEERING OFF",now);}
                 steering=riding&&steerAllowed&&steeringWanted;
-                if(steering){optionalNatives();airborne=pedFlag(planeId,p)||pedFlag(heliId,p);
+                optionalNatives();chooseVehicle(p,riding);
+                if(steering){
                     atomic_store(&flightPitch,airborne);steerTick(now);}
             }else steering=false;
             render((Input){0},now);return;
@@ -417,13 +443,17 @@ static void processInput(uint64_t now){
     }
     if(gymTry&&!navContext){
         static bool probed;
-        if(!probed){
+        if(!probed&&!exerciseUntil){
             probed=true;
             resolve("PAD::IS_CONTROL_ENABLED",&controlsId);
             if(!resolve("SCRIPT::GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH",&gymThreads))
                 resolve("SCRIPT::_GET_NUMBER_OF_REFERENCES_OF_SCRIPT_WITH_NAME_HASH",&gymThreads);
         }
-        if((gymLive||gymKey||gymManual||controlsId||gymThreads)&&gymInput(ui,now,gymKey)){masterPending=false;return;}
+        if((exerciseUntil||gymLive||gymKey||gymManual||controlsId||gymThreads)&&gymInput(ui,now,gymKey)){masterPending=false;return;}
+        if(paired&&!gymLive&&!controlsId&&!gymThreads){
+            static bool reported;
+            if(!reported){reported=true;note("Gentle Gym: paired input without exercise event or legacy controls");}
+        }
     }
 
     if(enabledMeter&&pressureAllowed&&(ui==WORLD||ui==MODAL)&&!key(9)){
@@ -462,7 +492,7 @@ static void processInput(uint64_t now){
             return;
         }
     }
-    airborne=car&&(pedFlag(planeId,p)||pedFlag(heliId,p));
+    chooseVehicle(p,car);
 
     unsigned current=car?2:1;
     if(context&&context!=current){
@@ -471,7 +501,7 @@ static void processInput(uint64_t now){
         wt=dtap=false;
     }
     steering=car&&steerAllowed&&steeringWanted;
-    if(car&&st){steeringWanted=!steeringWanted;steering=steeringWanted;clearSteer();steerShown=steering?now:0;note(steering?"GK1000: steering on":"GK1000: steering off");}
+    if(car&&st){steeringWanted=!steeringWanted;modesChanged(now);steering=steeringWanted;clearSteer();steerShown=steering?now:0;note(steering?"GK1000: steering on":"GK1000: steering off");}
     if(car&&st){
         offText=NULL;
         if(!steering)showOff("GENTLE STEERING OFF",now);
@@ -485,13 +515,14 @@ static void processInput(uint64_t now){
     bool prior=car?driveWanted:walkWanted;
     bool on=sharedZ?masterOn:toggle?(edge?!prior:prior):(car?dk:wk);
     if(!(car?settings.gas:settings.walk))on=false;
+    if(!sharedZ&&toggle&&edge)modesChanged(now);
     if(!car&&walkToggle)walkWanted=on;
     if(car&&toggleMode)driveWanted=on;
     bool allowed=car?driveAllowed:walkAllowed;
     if(!allowed)on=false;
     if(allowed&&toggle&&edge){
         offText=NULL;
-        if(!on)showOff(car?"GENTLE DRIVE OFF":"GENTLE WALK OFF",now);
+        if(!on)showOff(!car?"GENTLE WALK OFF":terrain==WATER?"GENTLE SAIL OFF":terrain==AIR?"GENTLE FLIGHT OFF":"GENTLE DRIVE OFF",now);
     }
     if(!on&&!steering){
         off();
@@ -502,7 +533,7 @@ static void processInput(uint64_t now){
     if(active!=on){note(!on?"GK1000: off":car?"GK1000: drive":"GK1000: walk");}
     active=on;
     Input i={car,!car&&on,car&&on,key(forwardKey),key(leftMove),key(backKey),key(rightKey),car?driveBypassHeld():key(bypassKey)};
-    if(airborne)i.shift=false;
+
     atomic_store(&flightPitch,airborne&&steering);
     controls(i,!car,key(minusKey),key(plusKey),now);
     if(on){
@@ -545,7 +576,8 @@ static void processInput(uint64_t now){
 static void VISE_CALL tick(void *user,double dt){
     (void)user;(void)dt;
     uint64_t now=GetTickCount64();
-    if(powerInput(now))return;
+    gymEvents(now);
+    if(powerInput(now)){exerciseUntil=0;return;}
     walkLimit=gasLimit=brakeLimit=0;
     navListening=radioFallback=false;
     navArrow=radioArrowEdge();
@@ -625,8 +657,8 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host,vise_plugin_info_v1 *info){
         !host->is_menu_open||!host->register_tick||!host->unregister_tick)return VISE_ERR_INVALID_ARG;
     h=host;
     if(!configure()){note("GK1000: disabled, invalid INI");return VISE_ERR_INVALID_ARG;}
-    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.0.0"),view("Gentle")};
-    char buf[120];snprintf(buf,sizeof buf,"GK1000: 1.0.0 native walk=%d gas=%d brake=%d",settings.walk,settings.gas,settings.brake);note(buf);
+    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.0.1"),view("Gentle")};
+    char buf[120];snprintf(buf,sizeof buf,"GK1000: 1.0.1 native walk=%d gas=%d brake=%d",settings.walk,settings.gas,settings.brake);note(buf);
     vise_status_t status=h->register_tick(h->ctx,tick,NULL,&sub);
     if(status==VISE_OK)setupOverlay();
     return status;

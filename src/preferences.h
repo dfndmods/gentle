@@ -65,13 +65,13 @@ enum {UI_SIZE,ALPHA,XPOS,BASE,FADE,PREVIEW,WALKDEF,GASDEF,WHEEL,STEP,LINK,ASSIST
 typedef struct {const char *title;int low,high,step,initial;} Setting;
 static const Setting fields[OPTCOUNT]={
  {"HUD size",50,175,1,100},{"Transparency",0,90,1,30},{"Left edge",0,240,1,31},{"Bottom edge",450,1050,1,755},{"Display time",500,5000,100,2000},{"Preview",1,3,1,2},
- {"Walk default",21,100,1,40},{"Default position",5,100,1,50},{"Wheel step",0,20,1,4},{"Key step",1,20,1,5},{"Linked braking",0,1,1,1},{"Engine start assist",0,1,1,1},{"Reset shortcut",0,1,1,1},
+ {"Walk reset pace",21,100,1,40},{"Drive reset position",5,100,1,50},{"Wheel step",0,20,1,4},{"Key step",1,20,1,5},{"Linked braking",0,1,1,1},{"Engine start assist",0,1,1,1},{"Reset shortcut",0,1,1,1},
  {"Starting strength",25,100,1,60},{"Ramp curve",0,3,1,0},{"Tap window",0,250,5,70},{"Ramp up",10,500,5,100},{"Return to centre",0,500,5,100},{"Key step",1,25,1,5},
  {"Auto detect",0,1,1,1},{"Release speed",10,100,1,GYM_DEFAULT},{"Wheel step",1,20,1,5},{"Smooth curve",0,1,1,1},{"Pressure wheel only",0,1,1,1},{"Manual set",0,1,1,0},{0},
  {"",21,100,1,40},{0},{"Aim sensitivity",1,100,1,100},{"Aim deadzone offset",0,40,1,15},{"Spin sensitivity",5,100,5,50},{"Ball positioning",10,100,5,100},{"Mouse aim",0,1,1,1},{"Invert vertical aim",0,1,1,0},{0},
  {"Gentle Cycle",0,1,1,1},{"Cycle speed",48,100,1,60},{"Wheel step",1,20,1,4},{"This ride",0,3,1,0},{"Sprint button",0,2,1,0},{"Jump button",0,3,1,1},{"Brake trigger",0,2,1,1},{"Swim sprint",0,3,1,1},{"Activation",0,2,1,1},
  {"Standing",0,2,1,2},{"Wall leans",0,2,1,2},{"Car leans",0,2,1,2},{"Ledge sitting",0,2,1,2},{"Railings",0,1,1,1},{"Pose order",0,1,1,1},{"Prop poses",0,1,1,1},
- {"Shared toggle",0,1,1,1},{"Assists at launch",0,1,1,1},{"",0,2,1,1},
+ {"Shared toggle",0,1,1,1},{"Assists at launch",0,2,1,1},{"",0,2,1,1},
  {"Acceleration",5,100,1,5},{"Accel end",5,100,1,100},{"Braking",5,100,1,40},{"Brake end",5,100,1,100},{"Menu scrolling",0,2,1,1},{"Q / E indicators",0,1,1,1},{"Plugin on at launch",0,1,1,1},{"Pressure wheel step",1,25,1,5},
  {"Gentle HUD",0,2,1,0},{"HUD size",50,175,1,100},{"Gentle Walk",0,1,1,1},{"Gentle Drive",0,1,1,1},
  {"Gentle Steering",0,1,1,1},{"Gentle Gym",0,1,1,1},{"Pool & Golf",0,1,1,1},{"Gentle Pressure",0,1,1,1},{"Hold threshold",100,1500,25,250}};
@@ -162,11 +162,14 @@ static void setValue(int n,int v,bool live){
     case IDLE_PROPS:idleProps=v;break;
     case GLOBAL_Z:
         if(live&&sharedZ!=v){
+            modesChanged(GetTickCount64());
             masterPending=false;walkWanted=driveWanted=masterOn;
             if(!v)masterOn=true;
         }
         sharedZ=v;break;
-    case DEFAULT_ON:startOn=v;break;
+    case DEFAULT_ON:
+        if(live&&v!=startOn)modesChanged(GetTickCount64());
+        startOn=v;break;
     case GAS_LO:gasLow=v>gasHigh?gasHigh:v;break;
     case GAS_HI:gasHigh=v<gasLow?gasLow:v;break;
     case STOP_LO:brakeLow=v>brakeHigh?brakeHigh:v;break;
@@ -190,8 +193,8 @@ static void setValue(int n,int v,bool live){
     case PRESS_HOLD:holdMs=v;break;
     case UI_SIZE:normalScale=v;if(hudMode!=1)scale=v;break;case ALPHA:opacity=100-v;break;case XPOS:hudLeft=v;break;
     case BASE:hudBottom=v;break;case FADE:fadeMs=v;break;case PREVIEW:previewMode=v;break;
-    case WALKDEF:defaults.walk=walkValue(v);if(live&&settings.walk)settings.walk=defaults.walk;break;
-    case GASDEF:defaults.gas=v;if(live&&settings.gas)settings.gas=v;break;
+    case WALKDEF:defaults.walk=walkValue(v);break;
+    case GASDEF:defaults.gas=v;break;
     case WHEEL:wheelStep=v;break;case STEP:step=v;break;case LINK:linked=true;break;
     case ASSIST:assist=v;break;case MIDDLE:middleReset=v;break;
     case STEERDEF:if(live)limit=v;break;case CURVE:preset=v;break;
@@ -199,7 +202,7 @@ static void setValue(int n,int v,bool live){
     }
     if(n>=GAS_LO&&n<=STOP_HI)linked=true;
     if((n>=GAS_LO&&n<=STOP_HI)||n==GASDEF||n==LINK){syncBrake(&defaults);syncBrake(&settings);}
-    if(live&&(n==WALKDEF||n==GASDEF||n==STEERDEF||n==LINK)){dirty=true;changed=GetTickCount64();}
+    if(live&&(n==STEERDEF||n==LINK)){dirty=true;changed=GetTickCount64();}
 }
 #include <wchar.h>
 // Use fresh keys so the previous millisecond values are never read as percentages.
@@ -299,6 +302,7 @@ static void saveGym(void){
     else persisted[G_LEVEL]=gymLevel;
 }
 static void savePanel(void){
+    int selected=terrain;selectTune(LAND);saveTunes();
     wchar_t k[24],buf[24];bool ok=true;
     for(int n=0;n<OPTCOUNT+BINDS;n++){
         if(retired(n)||n==G_MANUAL||n==C_RIDE)continue;
@@ -320,7 +324,7 @@ static void savePanel(void){
         hasPowerFormat=ok;
     }
     if(!ok)note("GK1000: settings write failed");
-    saveChanges();
+    saveChanges();selectTune(selected);
 }
 #else
 static void saveExtras(void){}

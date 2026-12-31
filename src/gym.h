@@ -27,9 +27,9 @@ static bool gymDetected(bool script){
            gymProbe(controlsId,2,0,0xE9094BA0,&quit)&&quit;
 }
 
-static uint64_t rerackedUntil;
+static uint64_t rerackedUntil,exerciseUntil;
 static void gymCancel(void){
-    gymLive=gymHeld=gymOwned=false;
+    exerciseUntil=0;gymLive=gymHeld=gymOwned=false;
     gymPressure=0;releaseTravel=0;gymUntil=0;
 }
 static void gymExit(uint64_t now){
@@ -37,6 +37,26 @@ static void gymExit(uint64_t now){
     rerackedUntil=now+1200;
     requireRelease=key(1)||key(2);
     note("GK1000: Gym exited");
+}
+static void gymEvents(uint64_t now){
+    if(atomic_load(&gymEvent)){
+        unsigned event=atomic_exchange(&gymEvent,0);
+        if(event==GYM_START){
+            note("Gentle Gym: exercise started");
+            if(gymAllowed&&gymAuto&&!disabled&&(!sharedZ||masterOn)){
+                exerciseUntil=now+30000;rerackedUntil=0;requireRelease=false;
+            }
+        }else{
+            note(event==GYM_EXIT?"Gentle Gym: gym exited":"Gentle Gym: exercise result");
+            if(gymLive||gymManual||exerciseUntil)gymExit(now);
+        }
+    }
+    if(exerciseUntil&&(now>=exerciseUntil||!gymAllowed||!gymAuto||disabled||
+       (sharedZ&&!masterOn)||!focused()||opened||key('R')||key(27)||key(9)||
+       key(forwardKey)||key(backKey)||key(leftMove)||key(rightKey))){
+        if(gymLive)gymExit(now);
+        exerciseUntil=0;
+    }
 }
 static bool gymInput(enum Screen ui,uint64_t now,bool zPress){
     bool both=key(1)&&key(2);
@@ -50,22 +70,25 @@ static bool gymInput(enum Screen ui,uint64_t now,bool zPress){
     if(gymLive&&!both&&!gymHeld&&now>=gymUntil){
         gymExit(now);return false;
     }
+    bool confirmed=exerciseUntil>now;
+    if(!confirmed||!gymLive||(!gymHeld&&both)){
     int riding=0;
     vise_native_ctx_v1 player={.size=sizeof player};
     if(h->invoke_native(h->ctx,ped,&player)!=VISE_OK||
        !(player.returns[0]||player.returns[1])||
        !gymProbe(vehicle,5,player.returns[0],player.returns[1],&riding)||riding){
-        gymManual=false;return false;
+        exerciseUntil=0;gymManual=false;return false;
+    }
     }
     bool shortcut=!gymLive&&zPress&&both;
-    bool script=!gymManual&&scriptRunning();
-    bool native=!gymManual&&(both||gymLive)&&gymDetected(script);
+    bool script=!confirmed&&!gymManual&&scriptRunning();
+    bool native=confirmed||(!gymManual&&(both||gymLive)&&gymDetected(script));
     if(!native&&!gymManual&&(shortcut||(script&&zPress))){
         gymManual=true;manualUntil=now+12000;
     }
     if(!gymManual&&!native)return false;
     if(!gymLive){
-        note(gymManual?"GK1000: Gentle Gym manual":"GK1000: Gentle Gym controls");
+        note(confirmed?"Gentle Gym: exercise active":gymManual?"GK1000: Gentle Gym manual":"GK1000: Gentle Gym controls");
         gymLive=true;gymLast=now;releaseTravel=0;gymUntil=now+12000;
         controls((Input){0},false,false,false,0);
     }
@@ -80,6 +103,7 @@ static bool gymInput(enum Screen ui,uint64_t now,bool zPress){
     // Integrate release speed starting on the first button-up sample.
     // Both channels have the same pressure. No intermediate hold.
     if(both){
+        if(confirmed)exerciseUntil=now+30000;
         gymHeld=true;releaseTravel=0;
         gymUntil=now+12000;
         if(gymManual)manualUntil=gymUntil;

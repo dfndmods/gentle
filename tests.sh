@@ -8,7 +8,7 @@ fi
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 for profile in 184995840 185020416; do
-  for suite in test test_signals test_power test_pose test_panel test_pressure test_mouse; do
+  for suite in test test_signals test_power test_pose test_panel test_pressure test_mouse test_gym; do
     gcc -std=c11 -O0 -DTEST_SIZE="$profile" "$suite.c" -lm -o "$out/$suite"
     "$out/$suite" > "$out/$suite.log"
     tail -1 "$out/$suite.log"

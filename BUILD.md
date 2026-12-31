@@ -12,6 +12,6 @@ bash build.sh
 
 The build produces the Windows x64 plugin at `plugins/Gentle.asi`. Install it alongside `plugins/Gentle.ini`. The generated import library is unnecessary.
 
-The seven simulated host suites run against two target image sizes. They cover controls, indicators, power, poses, settings, pressure and mouse handling. In-game behaviour still needs testing on the target runner.
+The eight simulated host suites run against two target image sizes. They cover controls, indicators, power, poses, settings, pressure, gym events and mouse handling. In-game behaviour still needs testing on the target runner.
 
 The VISE headers are included under the [VISE SDK licence](VISE-LICENSE.txt). No game or runner binaries are included.
