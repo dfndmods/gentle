@@ -3,10 +3,10 @@ Gentle 1.1.0 | DFND | Controls and troubleshooting
 Gentle Walk and Sprint
 Walk is pink and Sprint is mint green. Move > Sprint pace edits the current
 speed. The white line marks the boundary between fast walking and running.
-Scroll on foot for Walk 1–100%. Gentle never presses run for ordinary walking.
-1% gives 21% stick pressure by default. 40–100% matches the gauge.
-Hold Shift and scroll for Sprint. 1–75% is fast walking (21–80% stick).
-The white marker separates it from running at 76–100% (81–100% stick).
+Scroll on foot for Walk 1-100%. Gentle never presses run for ordinary walking.
+1% gives 21% stick pressure by default. 40-100% matches the gauge.
+Hold Shift and scroll for Sprint. 1-75% is fast walking (21-80% stick).
+The white marker separates it from running at 76-100% (81-100% stick).
 Moving from a faster walk to lower stick pressure eases in over 850 ms.
 Shift + middle-click restores full sprint. Release Shift to resume Walk.
 Older Walk values above 100 are capped at 100. Old sprint settings
@@ -233,7 +233,7 @@ mode. Middle-click returns to Normal. Shift + W temporarily selects
 Fastest. Ctrl + A/D strafes. Swap these modifiers in the Kayak tab.
 Space brakes while moving forward and stops braking near rest.
 
-Slow holds 65% stick. Set SlowPressure under [Kayak] to tune it (51–100).
+Slow holds 65% stick. Set SlowPressure under [Kayak] to tune it (51-100).
 Normal and Fast use the measured controller throw (-0.047, -1) when
 paddling straight. Set FullStickTrim=0 under [Kayak] if you notice drift.
 Slow and Normal use no taps. Fast adds a tap every

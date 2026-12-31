@@ -25,7 +25,7 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 ## On foot
 
-- **Scroll** to set Walk (1–100%). **Shift + scroll** or **Move > Sprint pace** adjusts Sprint. Walk is pink and Sprint is mint green. The white marker separates fast walking (1–75%) from running (76–100%). **Shift + middle-click** restores full sprint. **Middle-click** restores the default.
+- **Scroll** to set Walk (1-100%). **Shift + scroll** or **Move > Sprint pace** adjusts Sprint. Walk is pink and Sprint is mint green. The white marker separates fast walking (1-75%) from running (76-100%). **Shift + middle-click** restores full sprint. **Middle-click** restores the default.
 - **Hold Ctrl** while standing still to rest. Try a wall, a parked car, a railing or a ledge.
 - **Tap Ctrl** to shuffle poses. Use **WASD** to get going again.
 
