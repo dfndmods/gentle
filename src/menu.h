@@ -199,7 +199,7 @@ static void paint(uint64_t now){
     snprintf(b,sizeof b,"%s   /   ENABLED",power);
     accent(963,282,5,5,5);menuText(b,978,279,81,152,199);
     face=condensed;
-    menuText("v1.1.2-rc1",1146,276,106,78,186);
+    menuText("v1.1.2",1146,276,106,78,186);
     if(hit(1244,260,38,38))bar(1244,260,38,38,41,50,63);
     centred("X",1244,280,109,38,235);
     const char *tabs[]={"DISPLAY","MOVE","STEER","GYM","POOL & GOLF","CYCLE","IDLE","KEYS","VEHICLES","PRESSURE","KAYAK"};

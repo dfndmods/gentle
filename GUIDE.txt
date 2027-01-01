@@ -1,4 +1,4 @@
-GENTLE 1.1.2-rc1 | DEFAULT CONTROLS | DFND
+GENTLE 1.1.2 | DEFAULT CONTROLS | DFND
 
 Scroll = mouse wheel. Middle-click = press the wheel.
 Custom bindings take priority. See Settings > Keys.

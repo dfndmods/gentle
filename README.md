@@ -1,6 +1,6 @@
 # Gentle
 
-**An immersive M/KB mod for GTA VI** · v1.1.2-rc1 · by DFND
+**An immersive M/KB mod for GTA VI** · v1.1.2 · by DFND
 
 Walk with the crowd, cruise through traffic or pull up and lean against your car. Gentle brings analogue control to M/KB and fixes some awkward minigame controls along the way.
 
@@ -51,11 +51,11 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 ## Install
 
-First public release candidate for Windows x64 offline single-player. Requires VISE with hook support and game build **1.0.2.1**. Classic tested with VISE 1.2.5. Native regression testing is pending.
+For Windows x64 offline single-player. Requires VISE with hook support and game build **1.0.2.1**. Classic tested with VISE 1.2.5. Native regression testing is pending.
 Classic uses the game font when available and falls back to the VISE overlay font. Letter shapes can differ in fallback mode. Gauge layout and controls stay the same.
 On Classic and other overlay runners, let the game load with movement keys released. Tap W in gameplay, wait at least three seconds, then scroll. Gentle requests the game font data at startup and draws only after activation.
 
-1. Close the game and extract **Gentle-1.1.2-rc1.zip**.
+1. Close the game and extract **Gentle-1.1.2.zip**.
 2. Copy `Gentle.asi` and `Gentle.ini` into the active VISE plugins directory (Tequila Native `native/plugins/`, Classic `plugins/`).
 3. Launch the game. Assists start enabled.
 

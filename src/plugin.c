@@ -709,7 +709,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host,vise_plugin_info_v1 *info){
     // Preserve proven sprite rendering on Native, prefer the shared overlay elsewhere.
     preferOverlay=GetModuleHandleW(L"tequila_native.dll")==NULL;
     if(!configure()){note("GK1000: disabled, invalid INI");return VISE_ERR_INVALID_ARG;}
-    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.1.2-rc1"),view("Gentle")};
+    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.1.2"),view("Gentle")};
     vise_status_t status=h->register_tick(h->ctx,tick,NULL,&sub);
     if(status==VISE_OK&&!preferOverlay)setupOverlay();
     return status;

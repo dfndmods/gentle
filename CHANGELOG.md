@@ -1,6 +1,6 @@
-# Gentle 1.1.2-rc1
+# Gentle 1.1.2
 
-First public release candidate for Tequila Classic compatibility.
+Gentle now supports Tequila Classic alongside Native.
 
 - Install in `plugins/` for Classic or `native/plugins/` for Native. Existing users can replace only `Gentle.asi`.
 - Classic waits for gameplay input before starting the HUD and input hooks. Tap W in gameplay, wait at least three seconds, then scroll.
