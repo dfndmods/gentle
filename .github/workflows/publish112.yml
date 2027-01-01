@@ -1,0 +1,26 @@
+name: Publish Gentle 1.1.2
+on:
+  push:
+    branches: ['publish/v1.1.2']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish and verify stable release
+        working-directory: dist112
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: dfndmods/gentle
+        run: |
+          set -euo pipefail
+          sha256sum -c Gentle-1.1.2-SHA256SUMS.txt
+          gh release create v1.1.2 --target a950ddfa145e0aaa56b531c1f257dce9cc35fbaf --latest --title 'Gentle v1.1.2' --notes-file notes.md Gentle-1.1.2.zip Gentle-1.1.2-Source.zip Gentle-1.1.2-SHA256SUMS.txt
+          gh release download v1.1.2 --dir verify
+          cmp Gentle-1.1.2-SHA256SUMS.txt verify/Gentle-1.1.2-SHA256SUMS.txt
+          cd verify
+          sha256sum -c Gentle-1.1.2-SHA256SUMS.txt
