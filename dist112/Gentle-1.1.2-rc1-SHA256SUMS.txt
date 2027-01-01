@@ -1,0 +1,2 @@
+e07f3e656a1647c8dc0c943c7e8090f3d199a29aee0c87a13fd2846d80fd2eba  Gentle-1.1.2-rc1.zip
+86b5b78a3dbe0db44b69e8c8959ea1bfea8e7bf17e4cea04eb625e1041435b45  Gentle-1.1.2-rc1-Source.zip
