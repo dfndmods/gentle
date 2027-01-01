@@ -1,292 +1,232 @@
-Gentle 1.1.0 | DFND | Controls and troubleshooting
+GENTLE 1.1.0 | DEFAULT CONTROLS | DFND
 
-Gentle Walk and Sprint
-Walk is pink and Sprint is mint green. Move > Sprint pace edits the current
-speed. The white line marks the boundary between fast walking and running.
-Scroll on foot for Walk 1-100%. Gentle never presses run for ordinary walking.
-1% gives 21% stick pressure by default. 40-100% matches the gauge.
-Hold Shift and scroll for Sprint. 1-75% is fast walking (21-80% stick).
-The white marker separates it from running at 76-100% (81-100% stick).
-Moving from a faster walk to lower stick pressure eases in over 850 ms.
-Shift + middle-click restores full sprint. Release Shift to resume Walk.
-Older Walk values above 100 are capped at 100. Old sprint settings
-are mapped to the running range. SprintMinimum still tunes fast walking.
-The gauges indicate input settings. Actual movement depends on the game.
+Scroll = mouse wheel. Middle-click = press the wheel.
+Custom bindings take priority. See Settings > Keys.
 
-Settings and power
-Ctrl+Shift+M opens settings by default. A custom setting such as Num 0
-takes priority. Reset Settings in Keys to restore Ctrl+Shift+M.
-Ctrl+Shift+G toggles the entire plugin. Re-enabling also turns shared
-assists back on unless Resume previous state is selected.
-Split walk and drive toggles retain their separate choices. Individual
-feature switches, steering preference and saved pressure values survive.
-Live activities end on power-off. Restart those activities explicitly.
+QUICK START
+  Ctrl + Shift + M       Open settings
+  Ctrl + Shift + G       Turn the whole mod on/off
+  Tap Z                  Toggle shared assists
+  Tap /                  Toggle steering separately in a vehicle
+  Scroll                 Adjust the current activity
+  Middle-click           Reset the current value (see exceptions below)
 
-The Display tab controls plugin power at launch. Move controls assists
-at launch. While enabled, Z toggles assists together by default.
-Steering has its own shortcut. For separate walking and driving toggles,
-turn off Shared toggle under Move.
-Choose Move > Assists at launch > Resume previous state to restore the
-last shared Z setting or both separate toggles. On remains the default.
-Steering remembers its own toggle across launches. Live RT/LT pressure
-starts at zero. Pool and gym sessions are never resumed at launch.
+WALK & SPRINT
+  Scroll                 Set walking pace (pink)
+  Hold Shift + scroll    Set sprint pace (mint green)
+  Release Shift          Return to your walking pace
+  Middle-click           Reset Walk to 40%
+  Shift + middle-click   Reset Sprint to 100%
+  Tap - or =             Decrease or increase Walk
 
-First drive and walk
-New installs begin at 100% walking pace and 100% throttle. Scroll to
-adjust. Gentle remembers your last values. Middle-click on foot for 40%
-or while driving for 50%. Change Walk reset pace under Move and Drive
-reset position under Drive. Editing these targets leaves current values
-alone. Existing installations can keep their INI files.
+  Sprint gauge          1-75% fast walk | 76-100% run
+  The white line marks the transition.
 
-Vehicle profiles
-On powered boats, hold Space with A/D for a full steering turn with
-controller Cross (Xbox A). Holding right mouse or Caps Lock keeps Space
-available for interaction. Shift can stay held. S remains brake/reverse.
-Gentle Drive (land), Gentle Sail (boats) and Gentle Flight (aircraft)
-switch automatically. Water and Air start at 100%. Each remembers
-its own wheel position, acceleration and braking ranges, middle-click
-reset position and steering strength. Kayaks keep their paddle controls.
-In Vehicles or Steer, click Land, Water or Air or use Page Up/Down.
-This only selects the profile to edit. The other options are shared.
-Z and / still toggle the assists and steering. Shift bypasses both
-pressure limits while held. The runner can also use Shift for pitch.
+IDLE POSES
+  Hold Ctrl for 0.6s     Start resting while standing still, then release
+  Tap Ctrl               Change pose
+  WASD or hold Ctrl      Leave the pose
 
-Display and editing
-Choose Gentle HUD in Display. Standard gives full labels, Minimal gives
-compact feedback and Hidden turns off gameplay gauges and alerts.
-Select a style, then adjust HUD size from 50 to 175 percent. Standard and
-Minimal save separately. Hidden previews the Standard size on Display.
-The panel itself stays the same size. Use the edges to reposition gauges.
+DRIVING, SAILING & FLYING
+  Scroll                 Adjust throttle and braking together
+  Hold Shift             Full throttle/brake available until released
+  Middle-click           Reset the current profile to 50% by default
+  Tap - or =             Decrease or increase the setting
+  Hold - and = for 1s    Reset the setting (also works for Walk)
+  Space + A or D         Hard turn on a powered boat, even with Shift held
+  S                      Brake or reverse on a powered boat
 
-Hover or use arrows for setting help. Tab changes sections. Enter changes
-choices or switches handles on paired sliders. Escape cancels a rebind
-or closes the panel. Use gold arrows for individual defaults. Click Reset
-tab or Defaults twice within 2.5 seconds to confirm. Shared options such
-as key step change on every tab that uses them. Assignments are checked
-against Gentle keys. Runner shortcuts can still conflict.
+STEERING
+  Tap /                  Toggle Gentle Steering
+  Tap A or D             Make a small correction
+  Hold A or D            Steer towards full lock
+  Comma / period         Decrease / increase starting strength
+  Hold both for 1s       Reset starting strength to 60%
 
-The game keeps running. Tequila may show a cursor status message while
-the panel opens or closes. Alt-Tab closes the panel. To recover from a
-lost binding, close the game and back up Gentle.settings.ini outside the
-plugins folder, then move the original out of plugins and restart.
-Keep Gentle.ini beside Gentle.asi. Gentle.state.ini holds recent levels.
+INDICATORS & DRIVER ACTIONS
+  Tap Q / tap E          Indicate left / right. Tap the same key to cancel
+  Hold E                 Use the normal E action
+  Hold E, then tap Q     Swap characters
+  Backslash (\)          Taunt while driving (sends RB)
 
-Pressure
-Hold Z for RT or X for LT and scroll. Use Z and the wheel for the angle
-grinder. The default threshold is 250 ms. Keep both keys held to maintain
-two independent levels. The last trigger engaged gets the wheel. Middle
-click swaps targets. Minus and equals adjust the other trigger.
-In a supported modal activity, a short tap can latch a trigger. Tap it
-again to release. Wheel only is recommended. If disabled, vertical mouse
-movement also adjusts pressure and can move the camera.
+RADIO
+  Hold Left Arrow        Open the radio. Keep holding while navigating
+  Scroll                 Move through options
+  Up / Down Arrow        Step towards Vehicle / On Demand
+  Release Left Arrow     Exit and clear queued steps
 
-Gym
-Hold both mouse buttons to lift. If no gauge appears, keep both held and
-tap Z once. This uses the Assists binding. Alternatively arm Manual set
-under Gym before lifting. Keep shared assists enabled. Scroll to adjust
-release speed. The default is 50 percent. 10 percent is slowest and
-100 percent releases immediately. Let go of both buttons to lower.
-Movement, R or loss of focus cancels the assist. Gym uses exercise events when available,
-with the previous control and script checks as a fallback. There is no visual detection.
+CYCLING
+  W                      Pedal
+  A / D                  Steer
+  Scroll                 Adjust effort (48-100%)
+  Middle-click           Reset effort to 60% if reset is enabled
+  Shift + W              Sprint temporarily
+  Space                  Jump
+  Ctrl                   Brake
 
-Pool and Golf
-Tap P once at the table. Hold right-click as usual to enter cue view.
-While holding right-click, aim with the mouse, scroll for sensitivity,
-or hold F and move the mouse to adjust spin. Middle click resets spin.
-W, S and left click lock aim during a stroke. Release right-click to
-walk around with the ordinary camera. Hold it again for the next shot.
-Spin and queued motion reset between holds. The right button follows
-the default hold-to-aim layout and does not detect other runner layouts.
+KAYAKING
+  W / S                  Paddle forward / reverse
+  A / D                  Steer
+  Scroll                 Slow / Normal / Fast / Fastest
+  Middle-click           Return to Normal
+  Shift + W              Use Fastest temporarily
+  Ctrl + A or D          Strafe
+  Space                  Brake while moving forward
 
-When Move Cue Ball appears, tap Shift once on its own. Release it, then
-use W, A, S or D independently or together. Look for PLACE. Mouse input
-passes through to the runner. Right-click to resume aiming. Gentle also
-leaves automatic placement on another Shift tap, left click, Enter,
-Space or 30 seconds without movement. The game decides when to accept
-the position. Shift+P remains a manual fallback. Press it again to exit
-manual placement.
-Shift+P outside pool starts golf. Golf mouse aim stays active between shots.
+UNDERWATER
+  Hold Shift             Swim forward without holding W
+  A / D                  Steer
+  Q / Space              Dive / surface
 
-Tap P to end the session before leaving the table. The Pool & Golf setting
-alone does not start a session. Escape, Backspace, focus loss, opening
-settings and entering a vehicle end it. Walking does not renew the three
-minute deadline. Releasing aim renews it. Golf times out after 30 seconds
-of inactivity. When attack was disabled at session start and returns in
-the world, Gentle tries to exit before the next aim or Shift tap.
-This is a safeguard, not a table detector. Until exit, right-click or
-Shift tap elsewhere can still be interpreted as pool controls.
+POOL
+  Tap P at the table     Start a pool session
+  Hold right-click       Enter cue view and aim with the mouse
+  Scroll in cue view     Adjust aim sensitivity
+  F + mouse movement     Adjust spin in cue view
+  Middle-click           Reset spin in cue view
+  W, S or left-click     Lock aim during a stroke
+  Release right-click    Walk around between shots
+  Tap P before leaving   End the session
 
-Ctrl+Shift+P is a separate emergency option. It disables sports and
-right-stick assistance including radio scrolling until the game restarts.
+  When "Move Cue Ball" appears
+  Tap Shift alone        Release it and look for PLACE
+  WASD                   Position the ball, including diagonally
+  Right-click            Resume aiming
+  Shift + P              Toggle manual placement if needed
 
-Wheel navigation | Settings > Vehicles > Menu scrolling
-Radio (default) - Hold Left Arrow in a vehicle and wait for the radio.
-Tap Up Arrow for Vehicle or Down Arrow for On Demand. Each press moves
-one step, with no automatic repeat. The mouse wheel works alongside
-these keys. Both use the vertical right-stick input used by I and K.
-Release Left to cancel queued steps. Outside this mode the arrows keep
-their runner bindings. Menu scrolling Off disables both additions.
-The quick-select flag is checked on demand. When it is unavailable,
-holding Left for 400 ms in a vehicle enables the same shortcuts.
-This fallback can move the camera if Left has been rebound or the radio
-does not open. Select Off if needed. No screenshots or polling timers.
-Radio + shops also sends D-pad steps in recognised shop menus.
-Leave ShopGuard enabled. Try this while parked. The emergency Sports
-disable shortcut detaches the right-stick hook until restart, which
-also disables radio scrolling.
+GOLF
+  Shift + P              Start golf outside a pool session
+  Move mouse             Aim between shots
+  Esc or Backspace       End the session (also works for pool)
 
-Vehicles > Q / E indicators
-New installations default to On. An existing saved Off remains Off.
-Switch Off to leave all indicator actions to your runner.
-To use a custom pair, set both Indicate entries in Keys. This changes
-the Vehicles switch label to Custom indicators. Choose spare keys because
-the runner can still use them. Reset both for standard Q/E controls.
+GYM
+  Hold both mouse buttons    Lift
+  Scroll while lifting       Set lowering speed (10% slowest, 100% instant)
+  Release both buttons       Lower the weight
+  Tap Z while holding both   Start manually if the gauge is missing
+  Move or press R            Cancel the assist
 
-Contextual Q / E setup
-Remove indicator_left and indicator_right from Tequila controls.ini.
-Preserve other actions, including nitrous. Restore normal bindings.ini
-entries if you had reassigned global D-pad controls.
+TRIGGER PRESSURE & ANGLE GRINDER
+  Hold Z + scroll        Adjust right trigger (RT) or angle grinder
+  Hold X + scroll        Adjust left trigger (LT)
+  Hold Z and X           Maintain both pressures. Scroll adjusts the last held
+  Middle-click           Switch which trigger the wheel adjusts
+  Tap - or =             Adjust the other trigger
 
-RB = Q
-DpadLeft = Left
-DpadRight = E, Right
+SETTINGS PANEL
+  Tab                    Change section
+  Hover or use arrows    Show help for a setting
+  Left / Right Arrow     Adjust a value
+  Enter                  Change choice or switch ends of a range slider
+  Page Up / Page Down    Select Land, Water or Air in Vehicles or Steer
+  Gold reset arrow       Restore one default
+  Reset tab / Defaults   Click twice within 2.5 seconds to confirm
+  Esc                    Cancel a rebind or close settings
 
-Quick E taps now defer the runner D-pad input while driving. Hold E
-for the normal action (220 ms default) or use E+Q for character swap.
-Direction changes include a neutral frame. For failures, note which lights blinked.
-
-Tap Q for left or E for right, tap again to cancel. Hold E then press
-Q for the original swap action. While driving, backslash sends RB
-instead of Q. This also affects any other ordinary driving action on RB.
-Keep RB = Q in the runner. Leave ShopGuard on. Menus, passenger input,
-aim/fire and E+Q use normal bindings. Shared Z off restores native keys.
-Driver checks reuse the current ride where possible. During normal
-driving an active signal is reasserted with each gameplay update. Tap
-to cancel before leaving the vehicle.
-The game may override lights. Test blinking, swaps and taunts in-game.
-Optional Gentle.ini settings (0 accepts both OEM 102 and OEM 5 for
-UK/US backslash, or set a decimal Windows virtual-key number).
-
-[Indicators]
-TapMs=220
-ReverseSides=0
-TauntVK=0
+  The game keeps running while the panel is open. Alt + Tab closes it.
 
 
-Drive | Settings > Vehicles
-Drag the two ends of each range. The wheel position runs from 5 to 100.
-Each pedal interpolates between its endpoints. Set both ends to the same
-value for fixed pressure. For keyboard editing press Enter to switch ends
-and Left or Right to adjust. The gauge shows both mapped pressures.
-With fixed acceleration and variable braking the bar tracks braking.
-- Default: acceleration 5 to 100%, braking 40 to 100%.
-- Gentle acceleration only: set braking to 100% at both ends.
-- Gentle braking only: set acceleration to 100% at both ends.
-- Middle click resets the wheel position, preserving both ranges.
-A previous unlinked brake setting is imported as a fixed pressure.
+SETUP & TROUBLESHOOTING
+=======================
 
-Gentle Idle | Settings > Idle
-Stand still and hold Ctrl for 0.6 seconds to rest. Release the key.
-Tap Ctrl to change pose in place. Move or hold again to leave.
-If you chose Hold I, you can also tap Ctrl while resting.
-Taps during entry or exit queue up. The game handles the normal exit
-and entry animations, so a change can take a moment. Movement or a
-different task cancels queued changes.
+Install, update or remove
+  Close the game before changing files.
+  Tequila Native       Copy Gentle.asi and Gentle.ini to native/plugins/
+  Update               Replace only Gentle.asi to keep your settings
+  Uninstall            Remove Gentle.asi. Keep the INIs for future use
+  From GentleKeys      Remove GentleKeys.asi and leave its three INIs in
+                       place. Gentle copies missing settings on first use.
+  Older versions       Back up PressureKeys or AnalogueKeys, remove the
+                       old ASI and follow the fresh install instructions.
 
-Classic first begins with the standard pose. Varied rotates entries.
-Both support tapping for more poses. Choose Shuffle or In order.
-Turn off Prop poses to skip phone and camera poses.
+Settings and startup
+  Display              Set plugin power at launch and choose HUD style
+  Move                 Set Walk reset pace and Sprint pace
+  Move > Shared toggle Turn off to bind Walk and Drive separately
+  Move > Assists at launch > Resume previous state
+                       Remember the shared Z toggle or both split toggles
+  Keys                 Rebind shortcuts. Check for runner conflicts too.
 
-Available scenario requests with props enabled
-- Open level ground, 10 standing poses plus two optional stretches for female characters.
-- Back to a flat wall, 4 leans.
-- Back to the side of a parked car, 6 leans. Back to the bonnet, 5.
-  These include experimental back leans borrowed from other surfaces.
-- Facing a car no longer starts a roof lean.
-- Facing out over a clear drop of at least 45 cm, 4 ledge poses.
-- Facing a waist-high barrier with open space above, 4 railing poses plus a stretch for female characters.
+  New installs start Walk and throttle at 100%. Reset targets are separate.
+  Steering remembers its toggle. Powering off ends active sessions.
+  Standard and Minimal HUD sizes are saved separately (50-175%).
+  Hidden turns off gauges and alerts. Use the edges to reposition gauges.
 
-Some scenarios may share animations or be unavailable for a character.
-Leans use regular in-place scenarios. There are no helper objects.
-The two standing stretches and railing stretch are skipped when the
-player is male or the character check is unavailable.
-If a pose clips or ends early, include the surface type and a side view.
-References for the scenario IDs and VISE native calls
-https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/scenario_catalog.hpp
-https://github.com/letilav0/VISE/blob/main/plugins/vise-menu/src/anim_player.hpp
-https://github.com/letilav0/VISE/blob/main/sdk/include/vise_game.hpp
+  Lost the settings shortcut? Close the game and move Gentle.settings.ini
+  out of plugins as a backup. Restart and use Ctrl + Shift + M.
+  Keep Gentle.ini beside Gentle.asi. Gentle.state.ini stores recent levels.
 
-Underwater swimming | Move > Swim sprint
-Hold Shift (Keys > Bypass) to swim forward, with or without W. Steer with
-A/D. Release Shift to return control to the runner. Q, Space and S take
-priority over assisted forward motion. Surface swimming is unchanged.
-LS click sends full forward movement plus left stick click. If this
-doesn't speed you up, try A for Classic, Forward only, or Off.
-Only active when the underwater query succeeds. No mouse hooks added.
+Walking and poses
+  Gauges show input, not actual speed. Walk 1% uses 21% stick by default.
+  Sprint switches to running at 81% stick, shown as 76% on the gauge.
+  A faster walk eases into a lower sprint setting over 850 ms.
 
-Gentle Kayak | Lime green
-W tries one game-level forward action on Normal and Fast after two
-consistent axis samples. No driver needed.
-NativeForward=0 under [Kayak] disables the extra action.
-Hold W to paddle and A/D to steer. S reverses. Scroll one notch per
-mode. Middle-click returns to Normal. Shift + W temporarily selects
-Fastest. Ctrl + A/D strafes. Swap these modifiers in the Kayak tab.
-Space brakes while moving forward and stops braking near rest.
+  Stand with your back to a wall or parked car to lean. Face a railing
+  or look out over a clear drop to try railing or ledge poses.
+  Settings > Idle changes pose order, props and the activation key.
+  Available poses vary by character and surface.
 
-Slow holds 65% stick. Set SlowPressure under [Kayak] to tune it (51-100).
-Normal and Fast use the measured controller throw (-0.047, -1) when
-paddling straight. Set FullStickTrim=0 under [Kayak] if you notice drift.
-Slow and Normal use no taps. Fast adds a tap every
-330 ms and Fastest every 120 ms by default. Adjust Fastest interval to
-scale both. The controller cross button corresponds to Xbox A.
-Actual speed varies. Crest Kayak detection is automatic. For other
-paddle craft try This ride > Kayak until dismount.
+Vehicles and steering
+  Land, Water and Air switch automatically. Selecting a profile in the
+  panel only changes which one you edit. Each saves its own settings.
+  Vehicles             Set acceleration (5-100%) and braking (40-100%)
+                       Set both ends to 100% for full pressure at all times
+  Steer                Tune starting strength and steering timings
+  Boats                Right-click or Caps Lock leaves Space for interaction
+  Aircraft             Your runner may also use Shift for pitch
 
-Gentle Cycle | Bicycles
-The orange gauge appears on recognised bicycles.
-W applies forward stick pressure. Scroll to change the saved setting
-from 48 to 100% in 4-point steps. Default 60%. With Reset shortcut on,
-middle click restores 60%. The percentage measures input, so the ride
-speed can vary by model. W + Shift sends full forward plus sprint.
-Releasing Shift returns to the selected level. Steer with A/D.
-On bicycles Space sends jump while held. Ctrl cuts pedal input and
-applies full RT by default. A/D steering stays available. Release Ctrl
-to resume pedalling with W.
-Gentle Steering is available. Gentle Drive settings stay separate.
+Indicators and radio
+  If Q/E conflict, turn off Vehicles > Q / E indicators or rebind both
+  Indicate keys under Keys. Tap Z to turn off shared assists for native input.
 
-Settings > Cycle
-Gentle Cycle enables the mapping. Cycle speed and Wheel step are saved.
-This ride overrides detection until dismount or a vehicle change.
-Select Bicycle or Kayak for an unrecognised ride with similar controls.
-Off lets the runner handle this ride. Sprint button normally selects
-controller A on bicycles. Try the other button if needed.
-Jump button selects the controller action for a bicycle hop. Start
-with X. B is the kick action on the tested layout. Brake trigger
-selects RT, LT or both.
+  For contextual indicators on Tequila, remove only indicator_left and
+  indicator_right from controls.ini. Keep other actions, including nitrous.
+  Check these entries in bindings.ini if you changed your D-pad controls.
 
-S keeps its normal action. Keys > Bike jump and Bike brake change
-the Space and Ctrl bindings. Skidding depends on the game.
+    RB = Q
+    DpadLeft = Left
+    DpadRight = E, Right
 
-Gentle Steering
-The default is 60%. Existing custom strengths are retained except for
-the previous 100% default, which migrates to 60%.
-Tap / in a vehicle. Comma and period change the starting strength.
-Hold both for a second to reset steering to 60%. A and D apply that strength immediately
-for 70 ms, then reach full steering over 100 ms at all starting strengths.
-Releasing returns to centre from the last input over 100 ms. Reversing
-direction cancels the return immediately. All timings are adjustable.
+  Optional Gentle.ini values under [Indicators]
+    TapMs=220          Time before E counts as held
+    ReverseSides=0     Set to 1 to swap sides
+    TauntVK=0          UK/US backslash or specify a decimal virtual key
 
-Performance and support
-Gentle does not capture screen pixels. Movement and menu guards use
-gameplay and interface state. While a pose is active, brief validity
-checks allow Gentle to yield if the game takes control of the character.
-For hitches, include the runner version, activity and keys used.
+  Vehicles > Menu scrolling
+    Radio              Default. Hold Left Arrow until the radio opens
+    Radio + shops      Also scroll in recognised shops. Keep ShopGuard on
+    Off                Use if Left Arrow is rebound or moves the camera
 
-Migration and removal
-Close the game first. When updating Gentle, replace only Gentle.asi.
-Coming from GentleKeys? Move GentleKeys.asi out of plugins and install
-only Gentle.asi. Keep the three GentleKeys INI files. Gentle copies
-each missing INI once and preserves existing Gentle files.
-For an older PressureKeys or AnalogueKeys setup, back up the old files,
-remove the old ASI and follow the fresh installation instructions.
-To uninstall, remove Gentle.asi. Keep the INIs if you want to reuse them.
+Bikes, kayaks and swimming
+  Wrong ride detected? Set This ride to Bicycle, Kayak or Off until
+  dismount. Cycle lets you change the sprint, jump and brake actions.
+  Kayak lets you swap Shift and Ctrl. Fast can feel close to Normal.
+
+  Kayak defaults in Gentle.ini under [Kayak]
+    SlowPressure=65    Steady partial input (51-100)
+    FullStickTrim=47   Try 0 if straight paddling drifts
+    NativeForward=1    Set to 0 to disable extra forward input
+  Slow and Normal use no taps. Fast and Fastest default to 330 ms and
+  120 ms between taps. The Fastest interval setting scales both.
+
+  Move > Swim sprint   Try A for Classic or Forward only if LS click
+                       has no effect. Surface swimming is unchanged.
+
+Activities
+  Pool                 Use hold-to-aim. Tap P before leaving or Shift and
+                       right-click may still control pool elsewhere.
+  Placement            Tap Shift again to exit. Automatic placement also
+                       ends after 30 seconds without movement.
+  Pool and golf        Opening settings, losing focus or entering a vehicle
+                       ends the session. Pool times out after 3 minutes
+                       without renewed aim. Golf times out after 30s idle.
+  Gym                  Keep shared assists on. Try Gym > Manual set if
+                       automatic detection misses a lift.
+  Triggers             Hold for 250 ms by default. In supported activities
+                       a tap can latch pressure. Tap again to release.
+
+  Emergency only       Ctrl + Shift + P disables sports, right-stick
+                       assistance and radio scrolling until game restart.
+
+Report bugs at https://github.com/dfndmods/gentle/issues
+Include the runner, VISE and Gentle versions, activity and keys used.
