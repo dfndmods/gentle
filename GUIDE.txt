@@ -1,9 +1,10 @@
-GENTLE 1.1.0 | DEFAULT CONTROLS | DFND
+GENTLE 1.1.2-rc1 | DEFAULT CONTROLS | DFND
 
 Scroll = mouse wheel. Middle-click = press the wheel.
 Custom bindings take priority. See Settings > Keys.
 
 QUICK START
+  Tequila Classic        Tap W in gameplay, then wait three seconds before scrolling.
   Ctrl + Shift + M       Open settings
   Ctrl + Shift + G       Turn the whole mod on/off
   Tap Z                  Toggle shared assists
@@ -132,6 +133,18 @@ SETUP & TROUBLESHOOTING
 Install, update or remove
   Close the game before changing files.
   Tequila Native       Copy Gentle.asi and Gentle.ini to native/plugins/
+  Tequila Classic      Copy Gentle.asi and Gentle.ini to plugins/
+  Other runners        Use the active VISE plugins folder
+  Compatibility        Game 1.0.2.1 and VISE hooks required. Test build.
+  Classic fonts        Restart the game fully after installing the ASI.
+  Classic startup      Load with movement keys released. Tap W in gameplay
+                       to activate Gentle. Tequila Native starts as before.
+  Classic gauges       Use VISE 1.2.5 with the overlay enabled.
+                       If the game font is missing, VISE supplies the text.
+                       Wait for the overlay to settle for at least three
+                       seconds, then scroll on foot to check the gauge.
+  HUD and mouse        Check the Display preview and camera while moving
+                       the pointer. Check camera movement again after closing.
   Update               Replace only Gentle.asi to keep your settings
   Uninstall            Remove Gentle.asi. Keep the INIs for future use
   From GentleKeys      Remove GentleKeys.asi and leave its three INIs in

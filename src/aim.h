@@ -43,7 +43,14 @@ static void armAim(uint64_t now,bool spin){
 }
 static void VISE_CALL rightInput(void *pad,float x,float y){
     if(atomic_load(&disabled)){((StickFn)rightNext)(pad,x,y);return;}
-    if(atomic_load(&blockPanelTriggers)){((StickFn)rightNext)(pad,0,0);return;}
+    // Camera suppression expires independently of held fire/aim buttons.
+    if(atomic_load(&blockPanelTriggers)){
+        uint64_t until=atomic_load(&panelLookUntil);
+        if(until&&GetTickCount64()<until&&!atomic_load(&windowLost)&&focused()){
+            ((StickFn)rightNext)(pad,0,0);
+        }else ((StickFn)rightNext)(pad,x,y);
+        return;
+    }
     static _Thread_local AimHistory history;
     static _Thread_local uint64_t lastSample;
     static _Thread_local unsigned sampleEpoch;

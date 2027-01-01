@@ -4,9 +4,56 @@ static const vise_gameui_atlas *atlas;
 static const vise_gameui_atlas_font *face,*condensed,*titleFace,*panelFace;
 static int viewHeight;
 static uint64_t sprite;
-static bool ready(uint64_t now){
+static vise_gameui_api_v1 ui;
+static bool bindGameUI(void){
+    if(!ui.game_atlas){
+        HMODULE core=GetModuleHandleW(L"vise_core.dll");
+        get_ui_fn get=core?(get_ui_fn)GetProcAddress(core,"vise_core_get_gameui_api"):NULL;
+        vise_gameui_api_v1 temp={0};
+        if(!get||!get(&temp,sizeof temp)||!temp.available||
+           temp.size<offsetof(vise_gameui_api_v1,game_atlas)+sizeof temp.game_atlas||!temp.game_atlas){
+            
+            return false;
+        }
+        ui=temp;
+    }
+    return true;
+}
+#if !defined(TEST) || defined(TEST_BRIDGE)
+// VISE reads the archives on the game thread and builds its atlas asynchronously.
+// Ask once while the archives are open. No overlay registration or drawing here.
+static void primeFonts(uint64_t now){
+    static bool requested;
     static uint64_t retry;
-    static vise_gameui_api_v1 ui;
+    if(!preferOverlay||requested||now<retry)return;
+    retry=now+250;
+    if(!bindGameUI())return;
+    const vise_gameui_atlas *pending=NULL;
+    const char *reason=NULL;
+    vise_status_t status=ui.game_atlas(ui.ctx,&pending,&reason);
+    if(status==VISE_OK){
+        requested=true;
+    }else if(status==VISE_ERR_NOT_FOUND){
+        retry=now+10000;
+    }else if(status!=VISE_ERR_UNAVAILABLE){
+        requested=true;
+    }
+}
+#endif
+static bool ready(uint64_t now){
+#if !defined(TEST) || defined(TEST_BRIDGE)
+    if(preferOverlay){
+        static uint64_t nextBridge;
+        if(!liveMode||!presentReady(now))return false;
+        if(!liveBridge.draw){
+            if(now<nextBridge)return false;
+            nextBridge=now+2000;
+            if(!findAtlasBridge())return false;
+        }
+    }
+#endif
+    static uint64_t retry;
+
     static bool warned;
     static uint64_t checkSize;
     if(face&&now<checkSize)return true;
@@ -18,16 +65,8 @@ static bool ready(uint64_t now){
     if(now<retry)return false;
     retry=now+500;
     const char *reason=NULL;
-    if(!ui.game_atlas){
-        HMODULE core=GetModuleHandleW(L"vise_core.dll");
-        get_ui_fn get=core?(get_ui_fn)GetProcAddress(core,"vise_core_get_gameui_api"):NULL;
-        vise_gameui_api_v1 temp={0};
-        if(!get||!get(&temp,sizeof temp)||!temp.available||
-           temp.size<offsetof(vise_gameui_api_v1,game_atlas)+sizeof temp.game_atlas||!temp.game_atlas){
-            if(!warned){note("GK1000: waiting for VISE Game UI");warned=true;}
-            return false;
-        }
-        ui=temp;
+    if(!bindGameUI())return false;
+    if(!sprite){
         if(!resolve("GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV",&sprite))sprite=0x9F47B86CD5A28148ULL;
     }
     if(ui.game_atlas(ui.ctx,&atlas,&reason)!=VISE_OK||!atlas||!atlas->fonts||!atlas->width||!atlas->height){
@@ -90,14 +129,28 @@ static bool drawLine(const char *str,float alpha,float dx,float dy,unsigned rgb)
                 atlas->key,atlas->texture_hash,fp((x+g->xoff*k+w*.5f)/1920),fp((y+height*.5f)/1080),
                 fp(w/1920),fp(height/1080),0,rgb,rgb,rgb,(unsigned)(alpha*255+.5f),
                 fp(g->x/aw),fp(g->y/ah),fp((g->x+g->w)/aw),fp((g->y+g->h)/ah)}};
-            if(h->invoke_native(h->ctx,sprite,&call)!=VISE_OK)return false;
+            if(liveMode){if(!queueSprite(&call))return false;}
+            else if(h->invoke_native(h->ctx,sprite,&call)!=VISE_OK)return false;
         }
         x+=g->advance*k+.35f*scale*.01f;
     }
     return true;
 }
+static bool plainLabels;
+static bool gaugeReady(uint64_t now){
+    bool available=ready(now);
+    plainLabels=liveMode&&(!available||now<atomic_load(&retryGlyphs));
+    return available||liveMode;
+}
 static float gaugeAlpha;
 static bool bar(float x,float y,float w,float height,unsigned red,unsigned green,unsigned blue){
+    if(liveMode){
+        if(liveBuild.n>=768)return false;
+        liveBuild.ops[liveBuild.n++]=(LiveOp){
+            (x+w*.5f)/1920.f-(w/1920.f)*.5f,(y+height*.5f)/1080.f-(height/1080.f)*.5f,
+            w/1920.f,height/1080.f,red/255.f,green/255.f,blue/255.f,(unsigned)(230*gaugeAlpha)/255.f,0,0,0,0};
+        return true;
+    }
     for(unsigned j=0;atlas->shapes&&j<atlas->shape_count;j++){
         const vise_gameui_atlas_rect *r=&atlas->shapes[j];
         if(!r->name||strcmp(r->name,"white"))continue;
@@ -131,6 +184,10 @@ static void panel(float x,float y,float w,float h,float s){
     }
 }
 static void fitText(const char *str,float a,float dx,float dy,unsigned rgb,float room){
+    if(liveMode&&plainLabels){
+        queueLabel(str,ox+dx,oy+dy,room,16.f*scale*.01f,rgb/255.f,a,false);
+        return;
+    }
     int prev=scale;
     float w=inkWidth(str);
     if(w>room)scale=(int)(scale*room/w);
@@ -138,7 +195,7 @@ static void fitText(const char *str,float a,float dx,float dy,unsigned rgb,float
     scale=prev;
 }
 static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
-    if(!hudEnabled||a<=0||!ready(now))return;
+    if(!hudEnabled||a<=0||!gaugeReady(now))return;
     if(kind!=4&&kind!=5)gaugeCeiling=hudBottom-hudPitch(kind);
     static uint64_t began[10],seenAt[10];
     if(!seenAt[kind]||now-seenAt[kind]>180)began[kind]=now;
@@ -202,7 +259,8 @@ static void gauge(const char *text,int pct,int kind,float a,uint64_t now){
         float dx=width-(45-25*j)*s;
         char label[2]={hint[j],0};
         bar(x+dx,y-4*s,20*s,20*s,57,63,70);
-        drawLine(label,a,dx+(20*s-inkWidth(label))*.5f,0,235);
+        if(plainLabels)queueLabel(label,x+dx,y,20*s,16*s,235/255.f,a,true);
+        else drawLine(label,a,dx+(20*s-inkWidth(label))*.5f,0,235);
     }
     float room=width-(hint?58*s:kind==7?44*s:0);
     const vise_gameui_atlas_font *body=face;
@@ -233,7 +291,7 @@ static void meterHUD(unsigned pct,int lt,const char *role,float alpha,uint64_t n
     gauge(text,pct,lt?4:5,opacity*.01f*alpha,now);
 }
 static void poolHUD(bool spin,float sx,float sy,bool aim,uint64_t now){
-    if(!hudEnabled||!ready(now))return;
+    if(!hudEnabled||!gaugeReady(now))return;
     char msg[64];
     if(golfLive){
         if(aim)snprintf(msg,sizeof msg,"GENTLE GOLF    AIM  %d%%",poolAim);
@@ -258,7 +316,7 @@ static void poolHUD(bool spin,float sx,float sy,bool aim,uint64_t now){
     bar(cx+(sx*9-2.5f)*k,cy+(sy*9-2.5f)*k,5*k,5*k,10,99,80);
 }
 static void hudNotice(const char *text,int bottom,uint64_t remaining,uint64_t now){
-    if(!hudEnabled||!remaining||!ready(now))return;
+    if(!hudEnabled||!remaining||!gaugeReady(now))return;
     float s=scale*.01f;
     gaugeAlpha=opacity*.01f*fminf(1,remaining/280.f);
     ox=hudLeft+13*s;oy=bottom-24*s;

@@ -1,6 +1,6 @@
 # Gentle
 
-**An immersive M/KB mod for GTA VI** · v1.1.0 · by DFND
+**An immersive M/KB mod for GTA VI** · v1.1.2-rc1 · by DFND
 
 Walk with the crowd, cruise through traffic or pull up and lean against your car. Gentle brings analogue control to M/KB and fixes some awkward minigame controls along the way.
 
@@ -25,12 +25,11 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 ## On foot
 
-- **Scroll** to set Walk (1-100%). **Middle-click** restores the default.
-- **Shift + scroll** adjusts Sprint pace. The white marker separates fast walking (1-75%) from running (76-100%). **Shift + middle-click** restores full sprint. 
+- **Scroll** to set Walk (1–100%). **Shift + scroll** or **Move > Sprint pace** adjusts Sprint. Walk is pink and Sprint is mint green. The white marker separates fast walking (1–75%) from running (76–100%). **Shift + middle-click** restores full sprint. **Middle-click** restores the default.
 - **Hold Ctrl** while standing still to rest. Try a wall, a parked car, a railing or a ledge.
 - **Tap Ctrl** to shuffle poses. Use **WASD** to get going again.
 
-## Cycling, Kayaking & Swimming work normally now
+## Cycling works normally now
 
 - **Hold W** to pedal. **W + Shift** to sprint. **Scroll** to change your effort.
 - On a bike, **Space** jumps and **Ctrl** brakes.
@@ -52,10 +51,12 @@ Walk with the crowd, cruise through traffic or pull up and lean against your car
 
 ## Install
 
-Built and tested on **Tequila** for offline single-player on Windows x64. Requires **VISE 1.0.0** and game build **1.0.2.1**. A compatible Darner Native build may also work.
+First public release candidate for Windows x64 offline single-player. Requires VISE with hook support and game build **1.0.2.1**. Classic tested with VISE 1.2.5. Native regression testing is pending.
+Classic uses the game font when available and falls back to the VISE overlay font. Letter shapes can differ in fallback mode. Gauge layout and controls stay the same.
+On Classic and other overlay runners, let the game load with movement keys released. Tap W in gameplay, wait at least three seconds, then scroll. Gentle requests the game font data at startup and draws only after activation.
 
-1. Close the game and extract **Gentle-1.1.0.zip**.
-2. Copy `Gentle.asi` and `Gentle.ini` into `native/plugins/`.
+1. Close the game and extract **Gentle-1.1.2-rc1.zip**.
+2. Copy `Gentle.asi` and `Gentle.ini` into the active VISE plugins directory (Tequila Native `native/plugins/`, Classic `plugins/`).
 3. Launch the game. Assists start enabled.
 
 **Updating?** Replace only `Gentle.asi`. Remove older copies of GentleKeys, PressureKeys or AnalogueKeys before launching. See [migration notes](GUIDE.txt) to keep your settings.

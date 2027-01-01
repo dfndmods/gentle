@@ -63,6 +63,7 @@ static int gymLevel=GYM_DEFAULT,gymStep=5;
 static bool gymAuto=true,gymSmooth=true,gymManual,wheelOnly=true;
 static uint64_t manualUntil;
 static _Atomic bool blockPanelTriggers;
+static _Atomic uint64_t panelLookUntil;
 static void gymCaption(char *out,size_t n){
     snprintf(out,n,"GENTLE GYM    %d%%",gymLevel);
 }
@@ -219,7 +220,7 @@ static bool resolve(const char *s,uint64_t *id){
 }
 #include "gym_events.h"
 #include "pad_filter.h"
-static bool prepare(void){
+static bool prepareInput(void){
     vise_target_image_info_v1 img={.size=sizeof img};
     vise_status_t status=h->target_image(h->ctx,&img);
     if(status!=VISE_OK||img.build.len!=7||!img.build.data||memcmp(img.build.data,"1.0.2.1",7))return false;
@@ -239,6 +240,15 @@ static bool prepare(void){
     if(ok)installGymEvents();
     return ok;
 }
+static bool prepare(void){
+    static bool warned;
+    bool ok=prepareInput();
+    if(!ok&&!warned&&h->log){
+        warned=true;
+        h->log(h->ctx,VISE_LOG_WARN,view("Gentle: input setup failed. Check game build and VISE hook support."));
+    }
+    return ok;
+}
 typedef struct {uint64_t lo,hi;} Pair;
 static bool call(uint64_t id,unsigned n,uint64_t a,uint64_t b,uint64_t c,Pair *out){
     vise_native_ctx_v1 ctx={.size=sizeof ctx,.arg_count=n,.args={a,b,c}};
@@ -248,6 +258,9 @@ static bool call(uint64_t id,unsigned n,uint64_t a,uint64_t b,uint64_t c,Pair *o
     }
     *out=(Pair){ctx.returns[0],ctx.returns[1]};return true;
 }
+#if !defined(TEST) || defined(TEST_PANEL)
+#include "live_hud.h"
+#endif
 #ifndef TEST
 #include "hud.h"
 #else
@@ -580,7 +593,7 @@ static void processInput(uint64_t now){
     render(i,now);
 }
 #include "power.h"
-static void VISE_CALL tick(void *user,double dt){
+static void tickBody(void *user,double dt){
     (void)user;(void)dt;
     uint64_t now=GetTickCount64();
     gymEvents(now);
@@ -657,19 +670,52 @@ static void VISE_CALL tick(void *user,double dt){
     else publish(0,0,0,0);
 }
 #ifndef TEST
+#include "activation.h"
+static Activation wake;
+static bool activateClassic(void){
+    if(wake.started)return true;
+    bool front=focused();
+    bool pressed=front&&(menuHeld()||key(forwardKey)||key(backKey)||key(leftMove)||key(rightKey)||
+        key(walkKey)||key(driveKey)||key(poolKey)||key(toggleKey)||
+        (powerKey==POWER_CHORD?(key(17)&&key(16)&&key('G')):key(powerKey)));
+    if(!wakeOnInput(&wake,front,pressed))return false;
+    setupOverlay();
+    if(!registeredOverlay&&h->log)h->log(h->ctx,VISE_LOG_WARN,view("Gentle: HUD registration failed. Check VISE overlay support."));
+    // Preserve a short menu press until the first overlay callback.
+    pendingMenu=menuHeld()&&registeredOverlay;
+    menuDeadline=GetTickCount64()+2000;
+    return true;
+}
+#endif
+static void VISE_CALL tick(void *user,double dt){
+#ifndef TEST
+    if(preferOverlay){
+        primeFonts(GetTickCount64());
+        if(!activateClassic())return;
+    }
+    startLive(GetTickCount64());
+#endif
+    tickBody(user,dt);
+#ifndef TEST
+    finishLive();
+#endif
+}
+#ifndef TEST
 VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host,vise_plugin_info_v1 *info){
     if(!vise_host_compatible(host))return VISE_ERR_ABI_MISMATCH;
     if(!info||!host->target_image||!host->resolve_native_name||!host->invoke_native||
         !host->is_menu_open||!host->register_tick||!host->unregister_tick)return VISE_ERR_INVALID_ARG;
     h=host;
+    // Preserve proven sprite rendering on Native, prefer the shared overlay elsewhere.
+    preferOverlay=GetModuleHandleW(L"tequila_native.dll")==NULL;
     if(!configure()){note("GK1000: disabled, invalid INI");return VISE_ERR_INVALID_ARG;}
-    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.1.0"),view("Gentle")};
+    *info=(vise_plugin_info_v1){sizeof(*info),VISE_ABI_MAJOR,VISE_ABI_MINOR,view("Gentle"),view("1.1.2-rc1"),view("Gentle")};
     vise_status_t status=h->register_tick(h->ctx,tick,NULL,&sub);
-    if(status==VISE_OK)setupOverlay();
+    if(status==VISE_OK&&!preferOverlay)setupOverlay();
     return status;
 }
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1 *host){
-    stopOverlay();disabled=true;cancelIndicators();
+    atomic_store(&panelLookUntil,0);stopOverlay();disabled=true;cancelIndicators();
     publish(0,0,0,0);
     idleRelease();atomic_store(&swimCommand,0);cycleStop();closePointer();
     if(opened)savePanel();

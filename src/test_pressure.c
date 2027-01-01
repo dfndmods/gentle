@@ -64,7 +64,31 @@ int main(void){
  run("");assert(cameraCalls==0);assert(!meter&&masterOn);
  run("\021\020M");run("");assert(opened);
  for(int i=0;i<180;i++){run("");rightInput(&ms,.4f,.8f);EQ(rx,0);EQ(ry,0);}
- run("\021\020M");run("");assert(!opened&&!cameraCalls);
+ focus=false;rightInput(&ms,.4f,.8f);EQ(rx,.4f);EQ(ry,.8f);focus=true;
+ ms+=201;rightInput(&ms,.4f,.8f);EQ(rx,.4f);EQ(ry,.8f);
+ run("");rightInput(&ms,.4f,.8f);EQ(rx,0);EQ(ry,0);
+ run("\021\020M");assert(!opened&&closeGuard&&!panelLookUntil);
  rightInput(&ms,-.4f,.8f);EQ(rx,-.4f);EQ(ry,.8f);
- puts("PASS dual RT/LT, switch, trim, fading, camera passthrough, panel, focus and latch");
+ run("");assert(!opened&&!cameraCalls);
+ rightInput(&ms,-.4f,.8f);EQ(rx,-.4f);EQ(ry,.8f);
+ for(unsigned j=0;j<10000;j++){
+    run("");run("\021\020M");run("");assert(opened&&panelInput);
+    rightInput(&ms,.25f,-.5f);EQ(rx,0);EQ(ry,0);
+    switch(j%8){
+      case 0: run("\021\020M");break;
+      case 1: run("\033");break;
+      case 2: mx=1140;my=800;clickEvent=true;run("\001");break;
+      case 3: mx=1250;my=270;clickEvent=true;run("\002");break;
+      case 4: focus=false;run("");focus=true;break;
+      case 5: windowLost=true;run("");break;
+      case 6: run("\021\020G");assert(disabled);break;
+      case 7: ms+=201;rightInput(&ms,.25f,-.5f);EQ(rx,.25f);EQ(ry,-.5f);run("\021\020M");break;
+    }
+    assert(!opened&&!panelInput&&!panelLookUntil);
+    rightInput(&ms,.25f,-.5f);EQ(rx,.25f);EQ(ry,-.5f);
+    run("");if(disabled){run("\021\020G");run("");}
+    run("");assert(!blockPanelTriggers&&!disabled&&!closeGuard);
+    rightInput(&ms,-.75f,.5f);EQ(rx,-.75f);EQ(ry,.5f);
+ }
+ puts("PASS 10000 camera recovery cycles, dual RT/LT, switch, trim, fading, camera passthrough, panel, focus and latch");
 }

@@ -142,7 +142,8 @@ static void resetArrow(int x,int y,bool changed){
 }
 static void paint(uint64_t now){
     beginPanel(now);
-    bool fonts=ready(now);
+    if(!usingOverlay)liveMode=false;
+    bool fonts=liveMode||ready(now);
     if(!usingOverlay&&!fonts)return;
     if(discardClick&&!usingOverlay)note("GK1000: panel sprite fallback");
     unsigned changes[TAB_COUNT];
@@ -198,7 +199,7 @@ static void paint(uint64_t now){
     snprintf(b,sizeof b,"%s   /   ENABLED",power);
     accent(963,282,5,5,5);menuText(b,978,279,81,152,199);
     face=condensed;
-    menuText("v1.1.0",1146,276,106,78,186);
+    menuText("v1.1.2-rc1",1146,276,106,78,186);
     if(hit(1244,260,38,38))bar(1244,260,38,38,41,50,63);
     centred("X",1244,280,109,38,235);
     const char *tabs[]={"DISPLAY","MOVE","STEER","GYM","POOL & GOLF","CYCLE","IDLE","KEYS","VEHICLES","PRESSURE","KAYAK"};
@@ -318,7 +319,12 @@ static void pointerMove(bool fresh){
 static void pointerMove(bool fresh){}
 #endif
 static bool closeGuard;
+#ifndef TEST
+static bool pendingMenu;
+static uint64_t menuDeadline;
+#endif
 static void finishMenu(void){
+    atomic_store(&panelLookUntil,0);
 #ifndef TEST
     atomic_store(&panelVisible,false);
     int status=atomic_exchange(&captureStatus,0);
@@ -335,12 +341,20 @@ static void finishMenu(void){
 static bool edgeKey(int k){return key(k)&&!prevKeys[k];}
 static bool settingsInput(uint64_t now){
     bool down=menuHeld(),fresh=down&&!menuDown;
+#ifndef TEST
+    if(pendingMenu){
+        if(!focused()||now>menuDeadline||disabled)pendingMenu=false;
+        else if(!atomic_load(&overlaySeen)){menuDown=down;return false;}
+        else{pendingMenu=false;fresh=true;}
+    }
+#endif
     menuDown=down;
     if(!opened&&!fresh&&!closeGuard)return false;
     if(!opened&&closeGuard&&(!focused()||(!key(1)&&!key(2)&&!key(27)&&!down))){
         closeGuard=false;atomic_store(&blockPanelTriggers,false);return false;
     }
 #ifndef TEST
+    if(opened&&preferOverlay&&!usingOverlay){finishMenu();return true;}
     if(opened&&(!panelInput||gameWindow!=GetForegroundWindow())){finishMenu();return true;}
 #endif
     if(!focused()){if(opened)finishMenu();return true;}
@@ -348,7 +362,7 @@ static bool settingsInput(uint64_t now){
     if(init){
 #ifndef TEST
         selectPanelRenderer(now);
-        if(!usingOverlay&&!ready(now))return true;
+        if(!usingOverlay&&(preferOverlay||!ready(now)))return true;
 #endif
         if(!ped&&!prepare()){stop("GK1000: unavailable input filter");return true;}
         atomic_store(&blockPanelTriggers,true);
@@ -363,6 +377,7 @@ static bool settingsInput(uint64_t now){
 
     consumed=true;discardClick=init;
     float beforeX=mx,beforeY=my;
+    if(panelInput)atomic_store(&panelLookUntil,now+200);
     pointerMove(init);
     bool shortClick=atomic_exchange(&clickEvent,false);
 #ifndef TEST

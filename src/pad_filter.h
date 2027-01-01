@@ -200,18 +200,8 @@ static void VISE_CALL triggerInput(void *pad,uint32_t which,float pull,float res
     }
     ((TriggerFn)triggerNext)(pad,which,pull,rest,end);
 }
-static bool validSize(bool darner,uint64_t size){
-    return size==184995840||(!darner&&size==185020416);
-}
+// Validate the VISE target, independent of the runner module name.
 static bool startPad(const vise_target_image_info_v1 *img){
-#ifndef TEST
-    bool darner=GetModuleHandleW(L"darner_native.dll")!=NULL;
-    bool tequila=GetModuleHandleW(L"tequila_native.dll")!=NULL;
-    if(darner==tequila || !validSize(darner,img->image_size)){
-        note("GK1000: unknown or ambiguous runtime/image combination");return false;
-    }
-    note(darner?"GK1000: Darner Native":"GK1000: Tequila Native");
-#endif
     int32_t ok=0;
     if(!img->build.data||img->build.len!=7||memcmp(img->build.data,"1.0.2.1",7)||
        (img->image_size!=184995840&&img->image_size!=185020416)||img->coff_timestamp!=0x6af783d4||!img->base_address||

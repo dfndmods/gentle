@@ -6,7 +6,8 @@ static const vise_gameui_atlas_font *face,*panelFace,*titleFace,*condensed;
 static float gaugeAlpha,ox,oy;
 static void bar(float x,float y,float w,float h,int r,int g,int b){}
 #define ready(...) 0
-#define gauge(...) ((void)0)
+static int previewCalls;
+#define gauge(...) ((void)previewCalls++)
 #define panel(...) ((void)0)
 #define inkWidth(...) 1.f
 #define drawLine(...) ((void)0)
@@ -34,6 +35,16 @@ static void label(void *u,float x,float y,vise_str_view_t s,float size,int weigh
 int main(void){
  vise_host_api_v1 host={.log=say};h=&host;ms=1000;
  vise_draw_api_v1 d={.size=sizeof d,.draw_rect=rect,.draw_text_px=label,.measure_text_px=measure};
+ d.viewport_width=vw=1920;d.viewport_height=vh=1080;
+ preferOverlay=true;overlayDraw(NULL,&d);startLive(ms);assert(!liveMode);
+ for(int frame=0;frame<100;frame++){ms+=32;overlayDraw(NULL,&d);}
+ startLive(ms);assert(liveMode);
+ liveBuild.ops[liveBuild.n++]=(LiveOp){.x=.1f,.y=.4f,.w=.2f,.height=.1f,.a=1};
+ liveBuild.ops[liveBuild.n++]=liveBuild.ops[0];
+ finishLive();overlayDraw(NULL,&d);assert(drawn==2);
+ ms+=251;overlayDraw(NULL,&d);assert(drawn==2);
+ preferOverlay=false;startLive(ms);assert(!liveMode);finishLive();
+ registeredOverlay=true;preferOverlay=true;startLive(ms);assert(liveMode);selectPanelRenderer(ms);page=0;previewCalls=0;paint(ms);assert(previewCalls);preferOverlay=false;liveMode=false;
  registeredOverlay=true;int count=0,maxOps=0;
  int widths[]={1280,1920,2560,3440,3840},heights[]={720,1080,1440,1440,2160};
  for(int k=0;k<5;k++){

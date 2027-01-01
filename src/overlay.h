@@ -40,7 +40,9 @@ static void VISE_CALL overlayDraw(void *unused,const vise_draw_api_v1 *d){
     if(!d||d->size<offsetof(vise_draw_api_v1,measure_text_px)+sizeof d->measure_text_px||
        !d->draw_text_px||!d->measure_text_px||!d->draw_rect||
        !(d->viewport_width>0&&d->viewport_height>0))return;
-    atomic_store(&overlaySeen,GetTickCount64());
+    uint64_t now=GetTickCount64();
+    atomic_store(&overlaySeen,now);
+    drawLive(d,now);
     if(!atomic_load(&panelVisible))return;
     bool acquired=!atomic_flag_test_and_set(&panelLock);
     if(acquired){

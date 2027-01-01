@@ -169,10 +169,11 @@ int main(void){
  assert(settings.walk==40&&settings.gas==50&&settings.brake==68);
  vise_target_image_info_v1 img={0};image(NULL,&img);
  img.image_size--;assert(!startPad(&img));img.image_size++;
+ img.coff_timestamp++;assert(!startPad(&img));img.coff_timestamp--;
  support=false;assert(!startPad(&img));support=true;
  reject=true;assert(!startPad(&img));reject=false;
  rejectCar=true;assert(!startPad(&img)&&removed==1);rejectCar=false;
- kayakEnabled=cycleEnabled=0;car=false;run("");run("W");assert(!installed&&request==0);assert(validSize(true,184995840)&&!validSize(true,185020416)&&validSize(false,185020416));
+ kayakEnabled=cycleEnabled=0;car=false;run("");run("W");assert(!installed&&request==0);
  kayakEnabled=cycleEnabled=1;run("Z");assert(installed&&!active&&pending);
  ms+=210;run("Z");assert(meter&&!active);axes(0,0,1,.75f);EQ(gas,0);EQ(brake,.75f);
  motion=-225;run("Z");axes(0,0,0,.25f);EQ(gas,.5f);EQ(brake,.25f);
@@ -827,6 +828,7 @@ int main(void){
  mx=716;my=808;run("\001");run("");run("\001");run("");
  assert(gymLevel==50&&menuKey==MENU_CHORD&&scale==100&&opacity==70&&preset==0);
  mx=1140;my=800;clickEvent=true;run("\002");assert(!opened&&!panelInput&&closeGuard);
+ rightInput(&ms,.6f,-.3f);EQ(rx,.6f);EQ(ry,-.3f);
  axes(0,0,1,1);EQ(gas,0);EQ(brake,0);
  run("");axes(0,0,1,1);EQ(gas,1);EQ(brake,1);
  // Shared mode: first gameplay frame, master off, steering independent.
